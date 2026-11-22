@@ -4,6 +4,7 @@ import 'dotenv/config';
 import express from 'express';
 import { errorHandler } from './common/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
+import { boardsRouter } from './modules/boards/boards.routes';
 
 const app = express();
 app.use(cors({ origin: process.env['WEB_ORIGIN'], credentials: true }));
@@ -13,6 +14,7 @@ app.use(express.json());
 
 app.get('/', (_req, res) => res.json({ ok: true }));
 app.use('/auth', authRouter);
+app.use('/boards', boardsRouter);
 
 app.use(errorHandler);
 app.listen(4000, () => console.log('Server is running on http://localhost:4000'));

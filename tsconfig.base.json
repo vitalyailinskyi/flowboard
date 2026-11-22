@@ -1,6 +1,6 @@
 {
-	"compilerOptions": {
-		"strict": true,
-		"noUncheckedIndexedAccess": true
-	}
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true
+  }
 }

@@ -1,14 +1,22 @@
 import { z } from 'zod';
 
 export const registerSchema = z.object({
-	email: z.string().email('Введите корректный email'),
-	password: z.string().min(8, 'Минимум 8 символов'),
+  email: z.string().email('Введите корректный email'),
+  password: z.string().min(8, 'Минимум 8 символов'),
 });
 
 export const loginSchema = z.object({
-	email: z.string().email('Введите корректный email'),
-	password: z.string().min(1, 'Введите пароль'),
+  email: z.string().email('Введите корректный email'),
+  password: z.string().min(1, 'Введите пароль'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export const boardSchema = z.object({
+  title: z.string().trim().min(1, 'Введите название').max(100, 'Максимум 100 символов'),
+});
+
+export type BoardInput = z.infer<typeof boardSchema>;
+
+export const roles = ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] as const;
+export type Role = (typeof roles)[number];
