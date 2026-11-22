@@ -20,3 +20,9 @@ export type BoardInput = z.infer<typeof boardSchema>;
 
 export const roles = ['OWNER', 'ADMIN', 'MEMBER', 'VIEWER'] as const;
 export type Role = (typeof roles)[number];
+
+export const invitationSchema = z.object({
+  role: z.enum(['ADMIN', 'MEMBER', 'VIEWER']).default('MEMBER'),
+});
+
+export type InvitationInput = z.infer<typeof invitationSchema>;
