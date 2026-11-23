@@ -26,3 +26,4 @@ export const invitationSchema = z.object({
 });
 
 export type InvitationInput = z.infer<typeof invitationSchema>;
+export const memberRoleSchema = z.object({ role: z.enum(roles) });
