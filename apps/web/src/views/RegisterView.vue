@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { registerSchema } from '@app/shared';
 import { reactive, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
+import { redirectTarget } from '../router';
 import { useAuthStore } from '../stores/auth';
 
 const auth = useAuthStore();
 const router = useRouter();
+const route = useRoute();
 
 const form = reactive({ email: '', password: '' });
 const errors = ref<Record<string, string[] | undefined>>({});
@@ -24,7 +26,7 @@ async function submit() {
   loading.value = true;
   try {
     await auth.register(parsed.data);
-    router.push('/');
+    router.push(redirectTarget(route.query));
   } catch (e) {
     serverError.value =
       e instanceof ApiError && e.status === 409 ? 'Этот email уже занят' : 'Что-то пошло не так';
@@ -69,7 +71,7 @@ async function submit() {
 
       <p class="text-sm text-center">
         Уже есть аккаунт?
-        <RouterLink to="/login" class="link">Войти</RouterLink>
+        <RouterLink :to="{ name: 'login', query: route.query }" class="link">Войти</RouterLink>
       </p>
     </form>
   </div>

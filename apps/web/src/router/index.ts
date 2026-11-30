@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { type LocationQuery, createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import HomeView from '../views/HomeView.vue';
 import LoginView from '../views/LoginView.vue';
@@ -24,6 +24,13 @@ const router = createRouter({
       props: (route) => ({ id: Number(route.params.id) }),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/invite/:token',
+      name: 'invite',
+      component: () => import('../views/InviteView.vue'),
+      props: true,
+      meta: { requiresAuth: true },
+    },
   ],
 });
 
@@ -36,5 +43,10 @@ router.beforeEach((to) => {
     return { name: 'home' };
   }
 });
+
+export function redirectTarget(query: LocationQuery) {
+  const redirect = query.redirect;
+  return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/';
+}
 
 export default router;

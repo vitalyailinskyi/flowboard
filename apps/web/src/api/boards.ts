@@ -43,4 +43,6 @@ export const boardsApi = {
     }),
   removeMember: (id: number, userId: number) =>
     api<void>(`/boards/${id}/members/${userId}`, { method: 'DELETE' }),
+  acceptInvite: (token: string) =>
+    api<{ boardId: number }>(`/invitations/${token}/accept`, { method: 'POST' }),
 };
