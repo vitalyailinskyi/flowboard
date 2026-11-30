@@ -64,7 +64,7 @@ async function createBoard() {
         :key="board.id"
         class="flex h-28 flex-col justify-between rounded-lg bg-blue-600 p-4 text-white shadow"
       >
-        <span class="font-semibold break-words">{{ board.title }}</span>
+        <span class="font-semibold wrap-break-words">{{ board.title }}</span>
         <span class="text-xs uppercase opacity-80">{{ board.role }}</span>
       </li>
     </ul>
