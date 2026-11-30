@@ -124,7 +124,7 @@ const deleteBoard = () =>
 
 <template>
   <div class="mx-auto max-w-3xl space-y-6 p-6">
-    <RouterLink to="/" class="link text-sm">← Мои доски</RouterLink>
+    <RouterLink :to="{ name: 'board', params: { id } }" class="link text-sm">← К доске</RouterLink>
 
     <p v-if="notFound">Доска не найдена.</p>
 
