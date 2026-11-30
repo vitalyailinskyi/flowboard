@@ -5,16 +5,56 @@ model User {
   name          String?
   passwordHash  String
   refreshTokens RefreshToken[]
+  memberships   BoardMember[]
   createdAt     TimestamptzString          @default(now())
   updatedAt     temporal.updatedAtString()
 }
 
 model RefreshToken {
-  id        Int               @id @default(autoincrement())
+  id        Int                @id @default(autoincrement())
   userId    Int
-  user      User              @relation(fields: [userId], references: [id])
+  user      User               @relation(fields: [userId], references: [id])
+  tokenHash String             @unique
+  expiresAt TimestamptzString
+  createdAt TimestamptzString  @default(now())
+  revokedAt TimestamptzString?
+}
+
+enum Role {
+  @@type("pg/text@1")
+  OWNER = "OWNER"
+  ADMIN = "ADMIN"
+  MEMBER = "MEMBER"
+  VIEWER = "VIEWER"
+}
+
+model Board {
+  id          Int                        @id @default(autoincrement())
+  title       String
+  members     BoardMember[]
+  invitations Invitation[]
+  createdAt   TimestamptzString          @default(now())
+  updatedAt   temporal.updatedAtString()
+}
+
+model BoardMember {
+  id        Int               @id @default(autoincrement())
+  boardId   Int
+  board     Board             @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  createdAt TimestamptzString @default(now())
+
+  @@unique([boardId, userId])
+}
+
+model Invitation {
+  id        Int               @id @default(autoincrement())
+  boardId   Int
+  board     Board             @relation(fields: [boardId], references: [id], onDelete: Cascade)
   tokenHash String            @unique
+  role      Role
   expiresAt TimestamptzString
   createdAt TimestamptzString @default(now())
-  revokedAt TimestamptzString?
 }

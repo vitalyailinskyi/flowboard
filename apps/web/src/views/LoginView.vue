@@ -3,6 +3,7 @@ import { loginSchema } from '@app/shared';
 import { reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/client';
+import { redirectTarget } from '../router';
 import { useAuthStore } from '../stores/auth';
 
 const auth = useAuthStore();
@@ -28,8 +29,7 @@ async function submit() {
 
   try {
     await auth.login(parsed.data);
-    const redirect = route.query.redirect;
-    router.push(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/');
+    router.push(redirectTarget(route.query));
   } catch (e) {
     serverError.value =
       e instanceof ApiError && e.status === 401
@@ -76,7 +76,9 @@ async function submit() {
 
       <p class="text-sm text-center">
         Нет аккаунта?
-        <RouterLink to="/register" class="link">Регистрация</RouterLink>
+        <RouterLink :to="{ name: 'register', query: route.query }" class="link">
+          Регистрация
+        </RouterLink>
       </p>
     </form>
   </div>
