@@ -4,11 +4,13 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { type Board, type Member, boardsApi } from '../api/boards';
 import { ApiError } from '../api/client';
+import { useConfirm } from '../composables/useConfirm';
 import { useAuthStore } from '../stores/auth';
 
 const props = defineProps<{ id: number }>();
 const auth = useAuthStore();
 const router = useRouter();
+const { confirm } = useConfirm();
 
 const board = ref<Board | null>(null);
 const members = ref<Member[]>([]);
@@ -84,21 +86,37 @@ const changeRole = (member: Member, role: Role) =>
 
 const removeMember = (member: Member) =>
   run(async () => {
-    if (!confirm(`Удалить ${member.name ?? member.email} из доски?`)) return;
+    const ok = await confirm({
+      title: 'Удалить участника',
+      message: `${member.name ?? member.email} потеряет доступ к доске.`,
+      confirmText: 'Удалить',
+    });
+    if (!ok) return;
     await boardsApi.removeMember(props.id, member.id);
     members.value = members.value.filter((m) => m.id !== member.id);
   });
 
 const leaveBoard = () =>
   run(async () => {
-    if (!confirm('Покинуть доску?')) return;
+    const ok = await confirm({
+      title: 'Покинуть доску',
+      message: 'Вернуться можно будет только по новому приглашению.',
+      confirmText: 'Покинуть',
+    });
+    if (!ok) return;
     await boardsApi.removeMember(props.id, auth.user!.id);
     router.push('/');
   });
 
 const deleteBoard = () =>
   run(async () => {
-    if (!confirm(`Удалить доску «${board.value?.title}» навсегда?`)) return;
+    const ok = await confirm({
+      title: 'Удалить доску',
+      message: `Доска «${board.value?.title}» будет удалена навсегда вместе с участниками и приглашениями.`,
+      confirmText: 'Удалить',
+    });
+    if (!ok) return;
+
     await boardsApi.remove(props.id);
     router.push('/');
   });
@@ -171,13 +189,7 @@ const deleteBoard = () =>
         <h2 class="text-lg font-semibold">Опасная зона</h2>
         <div class="flex flex-wrap gap-2">
           <button class="btn-secondary" @click="leaveBoard">Покинуть доску</button>
-          <button
-            v-if="isOwner"
-            class="rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-            @click="deleteBoard"
-          >
-            Удалить доску
-          </button>
+          <button v-if="isOwner" class="btn-danger" @click="deleteBoard">Удалить доску</button>
         </div>
       </section>
     </template>
