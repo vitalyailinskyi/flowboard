@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { boardSchema } from '@app/shared';
+import { onMounted, ref } from 'vue';
+import BaseModal from '../components/BaseModal.vue';
 import { useAuthStore } from '../stores/auth';
 import { useBoardsStore } from '../stores/boards';
 
@@ -7,6 +9,35 @@ const auth = useAuthStore();
 const boards = useBoardsStore();
 
 onMounted(boards.fetchBoards);
+
+const showCreate = ref(false);
+const title = ref('');
+const titleError = ref('');
+const creating = ref(false);
+
+function openCreate() {
+  title.value = '';
+  titleError.value = '';
+  showCreate.value = true;
+}
+
+async function createBoard() {
+  const parsed = boardSchema.safeParse({ title: title.value });
+  if (!parsed.success) {
+    titleError.value = parsed.error.flatten().fieldErrors.title?.[0] ?? '';
+    return;
+  }
+
+  creating.value = true;
+  try {
+    await boards.createBoard(parsed.data);
+    showCreate.value = false;
+  } catch {
+    titleError.value = 'Не удалось создать доску';
+  } finally {
+    creating.value = false;
+  }
+}
 </script>
 
 <template>
@@ -17,6 +48,7 @@ onMounted(boards.fetchBoards);
         <span class="hidden text-sm text-gray-500 sm:inline dark:text-gray-400">
           {{ auth.user?.email }}
         </span>
+        <button class="btn-primary w-auto px-4" @click="openCreate">Новая доска</button>
         <button class="btn-secondary" @click="auth.logout()">Выйти</button>
       </div>
     </header>
@@ -36,5 +68,19 @@ onMounted(boards.fetchBoards);
         <span class="text-xs uppercase opacity-80">{{ board.role }}</span>
       </li>
     </ul>
+    <BaseModal v-model:open="showCreate" title="Новая доска">
+      <form class="space-y-4" @submit.prevent="createBoard">
+        <div>
+          <input v-model="title" class="input" placeholder="Название доски" autofocus />
+          <p v-if="titleError" class="error-text">{{ titleError }}</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn-secondary" @click="showCreate = false">Отмена</button>
+          <button type="submit" class="btn-primary w-auto px-4" :disabled="creating">
+            {{ creating ? 'Создаём…' : 'Создать' }}
+          </button>
+        </div>
+      </form>
+    </BaseModal>
   </div>
 </template>

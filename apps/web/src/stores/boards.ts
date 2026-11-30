@@ -1,3 +1,4 @@
+import type { BoardInput } from '@app/shared';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { type Board, boardsApi } from '../api/boards';
@@ -19,5 +20,11 @@ export const useBoardsStore = defineStore('boards', () => {
     }
   }
 
-  return { boards, loading, error, fetchBoards };
+  async function createBoard(input: BoardInput) {
+    const board = await boardsApi.create(input);
+    boards.value.unshift(board);
+    return board;
+  }
+
+  return { boards, loading, error, fetchBoards, createBoard };
 });
