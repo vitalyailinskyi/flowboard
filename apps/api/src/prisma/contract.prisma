@@ -33,6 +33,7 @@ model Board {
   title       String
   members     BoardMember[]
   invitations Invitation[]
+  lists       List[]
   createdAt   TimestamptzString          @default(now())
   updatedAt   temporal.updatedAtString()
 }
@@ -57,4 +58,27 @@ model Invitation {
   role      Role
   expiresAt TimestamptzString
   createdAt TimestamptzString @default(now())
+}
+
+model List {
+  id        Int                        @id @default(autoincrement())
+  boardId   Int
+  board     Board                      @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  title     String
+  position  String
+  cards     Card[]
+  createdAt TimestamptzString          @default(now())
+  updatedAt temporal.updatedAtString()
+}
+
+model Card {
+  id          Int                        @id @default(autoincrement())
+  listId      Int
+  list        List                       @relation(fields: [listId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueDate     TimestamptzString?
+  position    String
+  createdAt   TimestamptzString          @default(now())
+  updatedAt   temporal.updatedAtString()
 }

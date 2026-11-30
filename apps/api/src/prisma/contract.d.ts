@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d0da80ff21885512e8bc88e7429174526568268d8bcf5122b5ca69181003c622'>;
+  StorageHashBase<'9da46e1b6de565fa2ea99631081cc735730676c33cf57e880980bc814a72f66c'>;
 export type ExecutionHash =
-  ExecutionHashBase<'f54f0a4efb43062979c67925b8a9ef56412028bd25909b638bce433f83a7414a'>;
+  ExecutionHashBase<'f51c69f97021578fdce2cf88ca85c5f60631839c70d69ae26e8c4f8bfc4b2c3c'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -308,8 +308,9 @@ export namespace Models {
     title: FieldOutputTypes['public']['Board']['title'];
     updatedAt: FieldOutputTypes['public']['Board']['updatedAt'];
     invitations: public_Invitation[];
+    lists: public_List[];
     members: public_BoardMember[];
-    readonly [RelationKeys]?: 'invitations' | 'members';
+    readonly [RelationKeys]?: 'invitations' | 'lists' | 'members';
   };
   export type public_BoardMember = {
     boardId: FieldOutputTypes['public']['BoardMember']['boardId'];
@@ -321,6 +322,18 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'board' | 'user';
   };
+  export type public_Card = {
+    createdAt: FieldOutputTypes['public']['Card']['createdAt'];
+    description: FieldOutputTypes['public']['Card']['description'];
+    dueDate: FieldOutputTypes['public']['Card']['dueDate'];
+    id: FieldOutputTypes['public']['Card']['id'];
+    listId: FieldOutputTypes['public']['Card']['listId'];
+    position: FieldOutputTypes['public']['Card']['position'];
+    title: FieldOutputTypes['public']['Card']['title'];
+    updatedAt: FieldOutputTypes['public']['Card']['updatedAt'];
+    list: public_List;
+    readonly [RelationKeys]?: 'list';
+  };
   export type public_Invitation = {
     boardId: FieldOutputTypes['public']['Invitation']['boardId'];
     createdAt: FieldOutputTypes['public']['Invitation']['createdAt'];
@@ -330,6 +343,17 @@ export namespace Models {
     tokenHash: FieldOutputTypes['public']['Invitation']['tokenHash'];
     board: public_Board;
     readonly [RelationKeys]?: 'board';
+  };
+  export type public_List = {
+    boardId: FieldOutputTypes['public']['List']['boardId'];
+    createdAt: FieldOutputTypes['public']['List']['createdAt'];
+    id: FieldOutputTypes['public']['List']['id'];
+    position: FieldOutputTypes['public']['List']['position'];
+    title: FieldOutputTypes['public']['List']['title'];
+    updatedAt: FieldOutputTypes['public']['List']['updatedAt'];
+    board: public_Board;
+    cards: public_Card[];
+    readonly [RelationKeys]?: 'board' | 'cards';
   };
   export type public_RefreshToken = {
     createdAt: FieldOutputTypes['public']['RefreshToken']['createdAt'];
@@ -358,7 +382,9 @@ export declare const models: {
   public: {
     Board: Models.public_Board;
     BoardMember: Models.public_BoardMember;
+    Card: Models.public_Card;
     Invitation: Models.public_Invitation;
+    List: Models.public_List;
     RefreshToken: Models.public_RefreshToken;
     User: Models.public_User;
   };
@@ -500,6 +526,87 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Card: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly dueDate: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly listId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly position: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Card_listId_idx_0033d367';
+                  readonly prefix: 'Card_listId_idx';
+                  readonly columns: readonly ['listId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Card';
+                    readonly columns: readonly ['listId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'List';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Invitation: {
               columns: {
                 readonly boardId: {
@@ -559,6 +666,75 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Invitation';
+                    readonly columns: readonly ['boardId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Board';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly List: {
+              columns: {
+                readonly boardId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly position: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly title: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'List_boardId_idx_74a7b59d';
+                  readonly prefix: 'List_boardId_idx';
+                  readonly columns: readonly ['boardId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'List';
                     readonly columns: readonly ['boardId'];
                   };
                   readonly target: {
@@ -709,10 +885,12 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'BoardMember';
     };
+    readonly Card: { readonly namespace: 'public' & NamespaceId; readonly model: 'Card' };
     readonly Invitation: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Invitation';
     };
+    readonly List: { readonly namespace: 'public' & NamespaceId; readonly model: 'List' };
     readonly RefreshToken: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RefreshToken';
@@ -754,6 +932,14 @@ type ContractBase = Omit<
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Invitation';
                 };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['boardId'];
+                };
+              };
+              readonly lists: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'List' };
                 readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
@@ -844,6 +1030,76 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Card: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly dueDate: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly listId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly list: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'List' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['listId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Card';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly description: { readonly column: 'description' };
+                readonly dueDate: { readonly column: 'dueDate' };
+                readonly id: { readonly column: 'id' };
+                readonly listId: { readonly column: 'listId' };
+                readonly position: { readonly column: 'position' };
+                readonly title: { readonly column: 'title' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly Invitation: {
             readonly fields: {
               readonly boardId: {
@@ -901,6 +1157,74 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly role: { readonly column: 'role' };
                 readonly tokenHash: { readonly column: 'tokenHash' };
+              };
+            };
+          };
+          readonly List: {
+            readonly fields: {
+              readonly boardId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly title: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly board: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Board';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['boardId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly cards: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Card' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['listId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'List';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly boardId: { readonly column: 'boardId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly position: { readonly column: 'position' };
+                readonly title: { readonly column: 'title' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -1094,6 +1418,24 @@ type ContractBase = Omit<
           readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'Board';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Card';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestamptzStringNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'List';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
