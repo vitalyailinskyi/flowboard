@@ -1,10 +1,7 @@
-import type { Role } from '@app/shared';
+import { type Role, hasRole } from '@app/shared';
 import type { RequestHandler } from 'express';
 import { AppError } from '../../common/AppError';
 import { db } from '../../prisma/db';
-
-const ROLE_RANK: Record<Role, number> = { VIEWER: 0, MEMBER: 1, ADMIN: 2, OWNER: 3 };
-export const hasRole = (role: Role, minRole: Role) => ROLE_RANK[role] >= ROLE_RANK[minRole];
 
 export const requireBoardRole =
   (minRole: Role): RequestHandler =>

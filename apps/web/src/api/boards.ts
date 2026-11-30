@@ -1,4 +1,4 @@
-import type { BoardInput, Role } from '@app/shared';
+import type { BoardInput, InvitationInput, Role } from '@app/shared';
 import { api } from './client';
 
 export interface Board {
@@ -8,10 +8,31 @@ export interface Board {
   role: Role;
 }
 
+export interface Member {
+  id: number;
+  email: string;
+  name: string | null;
+  role: Role;
+}
+
+export interface Invitation {
+  url: string;
+  role: Role;
+  expiresAt: string;
+}
+
 export const boardsApi = {
   list: () => api<{ boards: Board[] }>('/boards').then((r) => r.boards),
   create: (input: BoardInput) =>
     api<{ board: Board }>('/boards', { method: 'POST', body: JSON.stringify(input) }).then(
       (r) => r.board,
     ),
+  get: (id: number) => api<{ board: Board }>(`/boards/${id}`).then((r) => r.board),
+  members: (id: number) =>
+    api<{ members: Member[] }>(`/boards/${id}/members`).then((r) => r.members),
+  invite: (id: number, input: InvitationInput) =>
+    api<{ invitation: Invitation }>(`/boards/${id}/invitations`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }).then((r) => r.invitation),
 };

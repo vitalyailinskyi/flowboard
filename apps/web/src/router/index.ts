@@ -17,6 +17,13 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView, meta: { requiresAuth: true } },
     { path: '/login', name: 'login', component: LoginView, meta: { guest: true } },
     { path: '/register', name: 'register', component: RegisterView, meta: { guest: true } },
+    {
+      path: '/boards/:id/settings',
+      name: 'board-settings',
+      component: () => import('../views/BoardSettingsView.vue'),
+      props: (route) => ({ id: Number(route.params.id) }),
+      meta: { requiresAuth: true },
+    },
   ],
 });
 

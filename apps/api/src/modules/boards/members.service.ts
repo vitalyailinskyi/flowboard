@@ -1,7 +1,6 @@
-import type { Role } from '@app/shared';
+import { type Role, hasRole } from '@app/shared';
 import { AppError } from '../../common/AppError';
 import { db } from '../../prisma/db';
-import { hasRole } from './requireBoardRole';
 
 type Member = { userId: number; role: Role };
 
