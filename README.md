@@ -1,14 +1,16 @@
 # Flowboard
 
 A full-stack kanban board application, built as a TypeScript monorepo.
-**Current stage: authentication** (registration, login, silent session refresh,
-protected routes). Boards, lists and cards are next.
+**Current stage: boards and members** (role-based access, invitation links).
+Lists and cards are next.
 
 ## Highlights
 
 - **Secure session design**: short-lived JWT access token (kept only in memory)
   plus a rotating, hashed refresh token in an `httpOnly` cookie, with
   reuse (theft) detection.
+- **Role-based board access**: OWNER > ADMIN > MEMBER > VIEWER, checked by one
+  middleware; outsiders get `404`, not `403`, so board ids can't be probed.
 - **One validation schema, two apps**: Zod schemas live in a shared package and
   validate the same rules in the browser and on the server.
 - **Typed end to end**: strict TypeScript across API, web and shared code.
@@ -29,7 +31,7 @@ protected routes). Boards, lists and cards are next.
 ```
 flowboard/
 ├── apps/
-│   ├── api/        # Express API: modules/auth, common middleware, Prisma contract
+│   ├── api/        # Express API: modules (auth, boards, invitations), middleware, Prisma contract
 │   └── web/        # Vue app: views, Pinia store, API client, router
 ├── packages/
 │   └── shared/     # @app/shared: Zod schemas and types used by api and web
@@ -99,6 +101,51 @@ sequenceDiagram
 Errors are returned as JSON: `{ "message": "...", "details": ... }`. Request
 bodies are validated with Zod and rejected with `400` and per-field errors.
 
+## Boards and members
+
+Each board has members with a role. Roles form a hierarchy, and every board
+route declares the minimum role it needs.
+
+| Role   | Can                                                          |
+| ------ | ------------------------------------------------------------ |
+| VIEWER | See the board and its members, leave the board               |
+| MEMBER | Same as VIEWER for now; will edit lists and cards            |
+| ADMIN  | Rename the board, invite people, manage non-owner members    |
+| OWNER  | Everything, including managing owners and deleting the board |
+
+### Design decisions
+
+- **404 instead of 403 for outsiders**: a non-member cannot tell whether a
+  board exists.
+- **Atomic board creation**: the board and its OWNER membership are created in
+  one transaction.
+- **Invitation links** use a random 32-byte token; only its SHA-256 hash is
+  stored. A link is reusable for 7 days and cannot grant the OWNER role.
+- **A board always keeps an owner**: demoting or removing the last owner
+  returns `409`. Member rows are locked (`SELECT ... FOR UPDATE`) inside a
+  transaction, so two owners demoting each other at the same moment cannot
+  both succeed.
+- **One role hierarchy for both apps**: `hasRole()` and the Zod schemas live in
+  `@app/shared`. The UI hides actions the user can't perform; the API still
+  checks every request.
+
+### API
+
+All routes require `Authorization: Bearer <access token>`.
+
+| Method | Path                          | Min role | Description                              |
+| ------ | ----------------------------- | -------- | ---------------------------------------- |
+| GET    | `/boards`                     | –        | Boards the user is a member of           |
+| POST   | `/boards`                     | –        | Create a board, the caller becomes OWNER |
+| GET    | `/boards/:id`                 | VIEWER   | Board with the caller's role             |
+| PATCH  | `/boards/:id`                 | ADMIN    | Rename                                   |
+| DELETE | `/boards/:id`                 | OWNER    | Delete with members and invitations      |
+| GET    | `/boards/:id/members`         | VIEWER   | List members                             |
+| PATCH  | `/boards/:id/members/:userId` | ADMIN    | Change a member's role                   |
+| DELETE | `/boards/:id/members/:userId` | VIEWER   | Remove a member (ADMIN+) or leave (self) |
+| POST   | `/boards/:id/invitations`     | ADMIN    | Create an invitation link                |
+| POST   | `/invitations/:token/accept`  | –        | Join a board by invitation               |
+
 ## Getting started
 
 **Requirements:** Node.js 22+, pnpm, Docker.
@@ -154,6 +201,7 @@ After changing `apps/api/src/prisma/contract.prisma`, run
 
 - [x] Monorepo, tooling, shared validation package
 - [x] Authentication with refresh token rotation
-- [ ] Boards, lists and cards
+- [x] Boards, members and invitations
+- [ ] Lists and cards
 - [ ] Drag and drop
 - [ ] Tests and CI
