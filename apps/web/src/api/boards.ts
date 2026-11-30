@@ -35,4 +35,12 @@ export const boardsApi = {
       method: 'POST',
       body: JSON.stringify(input),
     }).then((r) => r.invitation),
+  remove: (id: number) => api<void>(`/boards/${id}`, { method: 'DELETE' }),
+  changeRole: (id: number, userId: number, role: Role) =>
+    api<void>(`/boards/${id}/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+  removeMember: (id: number, userId: number) =>
+    api<void>(`/boards/${id}/members/${userId}`, { method: 'DELETE' }),
 };
