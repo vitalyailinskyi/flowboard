@@ -41,3 +41,18 @@ type Positioned = { id: number; position: string };
 // Fractional keys must be compared by char codes, not by DB collation
 export const byPosition = (a: Positioned, b: Positioned) =>
   a.position < b.position ? -1 : a.position > b.position ? 1 : a.id - b.id;
+
+export const cardSchema = z.object({
+  title: z.string().trim().min(1, 'Введите название').max(200, 'Максимум 200 символов'),
+});
+
+export const cardUpdateSchema = cardSchema
+  .extend({
+    description: z.string().trim().max(5000, 'Максимум 5000 символов').nullable(),
+    dueDate: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, 'Нечего обновлять');
+
+export type CardInput = z.infer<typeof cardSchema>;
+export type CardUpdateInput = z.infer<typeof cardUpdateSchema>;
