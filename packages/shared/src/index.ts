@@ -29,3 +29,15 @@ export const invitationSchema = z.object({
 
 export type InvitationInput = z.infer<typeof invitationSchema>;
 export const memberRoleSchema = z.object({ role: z.enum(roles) });
+
+export const listSchema = z.object({
+  title: z.string().trim().min(1, 'Введите название').max(100, 'Максимум 100 символов'),
+});
+
+export type ListInput = z.infer<typeof listSchema>;
+
+type Positioned = { id: number; position: string };
+
+// Fractional keys must be compared by char codes, not by DB collation
+export const byPosition = (a: Positioned, b: Positioned) =>
+  a.position < b.position ? -1 : a.position > b.position ? 1 : a.id - b.id;
