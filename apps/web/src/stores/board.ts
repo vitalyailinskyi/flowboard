@@ -20,6 +20,14 @@ export const useBoardStore = defineStore('board', () => {
     }
   }
 
+  // Puts the item at the index and gives it a key between its new neighbours
+  function insertAt<T extends { position: string }>(items: T[], item: T, index: number) {
+    const before = items[index - 1]?.position ?? null;
+    const after = items[index]?.position ?? null;
+    item.position = generateKeyBetween(before, after);
+    items.splice(index, 0, item);
+  }
+
   async function fetchBoard(id: number) {
     notFound.value = false;
     if (board.value?.id !== id) board.value = null;
@@ -84,15 +92,29 @@ export const useBoardStore = defineStore('board', () => {
     const { list, card } = found;
 
     list.cards.splice(list.cards.indexOf(card), 1);
-    const before = target.cards[toIndex - 1]?.position ?? null;
-    const after = target.cards[toIndex]?.position ?? null;
-    card.position = generateKeyBetween(before, after);
-    target.cards.splice(toIndex, 0, card);
+    insertAt(target.cards, card, toIndex);
 
     try {
       await cardsApi.move(cardId, { listId: toListId, position: card.position });
     } catch (e) {
       // the server is the source of truth: reload instead of undoing by hand
+      await fetchBoard(boardId);
+      throw e;
+    }
+  }
+
+  async function moveList(listId: number, toIndex: number) {
+    const list = findList(listId);
+    if (!board.value || !list) return;
+    const boardId = board.value.id;
+    const { lists } = board.value;
+
+    lists.splice(lists.indexOf(list), 1);
+    insertAt(lists, list, toIndex);
+
+    try {
+      await listsApi.move(listId, { position: list.position });
+    } catch (e) {
       await fetchBoard(boardId);
       throw e;
     }
@@ -110,5 +132,6 @@ export const useBoardStore = defineStore('board', () => {
     updateCard,
     removeCard,
     moveCard,
+    moveList,
   };
 });

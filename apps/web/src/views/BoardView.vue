@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { listSchema } from '@app/shared';
 import { Cog6ToothIcon } from '@heroicons/vue/24/outline';
+import type { SortableEvent } from 'sortablejs';
 import { watch } from 'vue';
+import { VueDraggable } from 'vue-draggable-plus';
 import { RouterLink, RouterView } from 'vue-router';
 import AddItemForm from '../components/AddItemForm.vue';
 import BoardList from '../components/BoardList.vue';
@@ -17,6 +19,15 @@ watch(
 );
 
 const addList = (title: string) => store.addList({ title });
+async function onListDrop(event: SortableEvent) {
+  const toIndex = event.newDraggableIndex;
+  if (toIndex === undefined || toIndex === event.oldDraggableIndex) return;
+  try {
+    await store.moveList(Number(event.item.dataset.listId), toIndex);
+  } catch {
+    // the store has already reloaded the board
+  }
+}
 </script>
 
 <template>
@@ -37,9 +48,21 @@ const addList = (title: string) => store.addList({ title });
 
     <p v-if="store.notFound" class="px-4">Доска не найдена.</p>
     <p v-else-if="!store.board" class="px-4">Загрузка...</p>
-    <main
+    <VueDraggable
       v-else
-      class="flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4"
+      :model-value="store.board.lists"
+      tag="main"
+      group="lists"
+      draggable=".board-list"
+      handle=".list-handle"
+      :animation="150"
+      ghost-class="drag-ghost"
+      force-fallback
+      fallback-on-body
+      fallback-class="drag-fallback"
+      :disabled="!store.canEdit"
+      class="flex min-h-0 flex-1 snap-x snap-mandatory has-[.drag-ghost]:snap-none scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4"
+      @end="onListDrop"
     >
       <BoardList v-for="list in store.board.lists" :key="list.id" :list="list" />
       <div
@@ -56,7 +79,7 @@ const addList = (title: string) => store.addList({ title });
       <p v-else-if="store.board.lists.length === 0" class="text-gray-500 dark:text-gray-400">
         Пока нет ни одного списка.
       </p>
-    </main>
+    </VueDraggable>
     <RouterView />
   </div>
 </template>

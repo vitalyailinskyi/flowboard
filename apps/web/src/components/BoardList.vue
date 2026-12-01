@@ -66,7 +66,8 @@ async function onDrop(event: SortableEvent) {
 
 <template>
   <section
-    class="flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-gray-200 dark:bg-gray-800 snap-start"
+    class="board-list flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-gray-200 dark:bg-gray-800 snap-start"
+    :data-list-id="list.id"
   >
     <div class="flex items-start gap-1 px-3 pt-3 pb-2">
       <input
@@ -81,7 +82,7 @@ async function onDrop(event: SortableEvent) {
       <h2
         v-else
         class="min-w-0 flex-1 py-1 font-semibold wrap-break-word"
-        :class="{ 'cursor-pointer': store.canEdit }"
+        :class="{ 'list-handle cursor-grab': store.canEdit }"
         @dblclick="startEdit"
       >
         {{ list.title }}
