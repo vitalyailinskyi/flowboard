@@ -7,7 +7,7 @@ import { ApiError } from '../api/client';
 import BaseModal from '../components/BaseModal.vue';
 import { useConfirm } from '../composables/useConfirm';
 import { useBoardStore } from '../stores/board';
-import { fromDateInput, toDateInput } from '../utils/dueDate';
+import { fromDateTimeInput, toDateTimeInput } from '../utils/dueDate';
 
 const props = defineProps<{ id: number; cardId: number }>();
 const router = useRouter();
@@ -33,7 +33,7 @@ watch(
       card.value = loaded;
       title.value = loaded.title;
       description.value = loaded.description ?? '';
-      dueDate.value = toDateInput(loaded.dueDate);
+      dueDate.value = toDateTimeInput(loaded.dueDate);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) notFound.value = true;
       else throw e;
@@ -53,8 +53,8 @@ async function save() {
   if (title.value.trim() !== card.value.title) patch.title = title.value;
   const newDescription = description.value.trim() || null;
   if (newDescription !== card.value.description) patch.description = newDescription;
-  if (dueDate.value !== toDateInput(card.value.dueDate)) {
-    patch.dueDate = fromDateInput(dueDate.value);
+  if (dueDate.value !== toDateTimeInput(card.value.dueDate)) {
+    patch.dueDate = fromDateTimeInput(dueDate.value);
   }
   if (Object.keys(patch).length === 0) {
     open.value = false;
@@ -112,7 +112,7 @@ async function remove() {
       </label>
       <label class="block space-y-1">
         <span class="text-sm text-gray-600 dark:text-gray-300">Срок</span>
-        <input v-model="dueDate" type="date" class="input" :disabled="!store.canEdit" />
+        <input v-model="dueDate" type="datetime-local" class="input" :disabled="!store.canEdit" />
       </label>
       <p v-if="error" class="error-text">{{ error }}</p>
       <div v-if="store.canEdit" class="flex items-center gap-2">
