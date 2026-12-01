@@ -56,9 +56,11 @@ async function onListDrop(event: SortableEvent) {
       draggable=".board-list"
       handle=".list-handle"
       :animation="150"
+      :delay="200"
+      :delay-on-touch-only="true"
       ghost-class="drag-ghost"
-      force-fallback
-      fallback-on-body
+      :force-fallback="true"
+      :fallback-on-body="true"
       fallback-class="drag-fallback"
       :disabled="!store.canEdit"
       class="flex min-h-0 flex-1 snap-x snap-mandatory has-[.drag-ghost]:snap-none scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4"

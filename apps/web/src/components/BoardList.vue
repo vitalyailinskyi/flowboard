@@ -103,13 +103,15 @@ async function onDrop(event: SortableEvent) {
       tag="ul"
       group="cards"
       :animation="150"
+      :delay="200"
+      :delay-on-touch-only="true"
       ghost-class="drag-ghost"
-      force-fallback
-      fallback-on-body
+      :force-fallback="true"
+      :fallback-on-body="true"
       fallback-class="drag-fallback"
       :disabled="!store.canEdit"
       :data-list-id="list.id"
-      class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pt-1 pb-2"
+      class="min-h-10 flex-1 space-y-2 overflow-y-auto px-3 pt-1 pb-2"
       @end="onDrop"
     >
       <li v-for="card in list.cards" :key="card.id" :data-card-id="card.id">
