@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { listSchema } from '@app/shared';
 import { Cog6ToothIcon } from '@heroicons/vue/24/outline';
 import { watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import AddItemForm from '../components/AddItemForm.vue';
 import BoardList from '../components/BoardList.vue';
 import { useBoardStore } from '../stores/board';
 
@@ -13,6 +15,8 @@ watch(
   (id) => store.fetchBoard(id),
   { immediate: true },
 );
+
+const addList = (title: string) => store.addList({ title });
 </script>
 
 <template>
@@ -35,7 +39,18 @@ watch(
     <p v-else-if="!store.board" class="px-4">Загрузка...</p>
     <main v-else class="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-4 pb-4">
       <BoardList v-for="list in store.board.lists" :key="list.id" :list="list" />
-      <p v-if="store.board.lists.length === 0" class="text-gray-500 dark:text-gray-400">
+      <div
+        v-if="store.canEdit"
+        class="w-72 shrink-0 rounded-lg bg-gray-200/60 p-3 dark:bg-gray-800/60"
+      >
+        <AddItemForm
+          label="Добавить список"
+          placeholder="Название списка"
+          :schema="listSchema"
+          :submit="addList"
+        />
+      </div>
+      <p v-else-if="store.board.lists.length === 0" class="text-gray-500 dark:text-gray-400">
         Пока нет ни одного списка.
       </p>
     </main>
