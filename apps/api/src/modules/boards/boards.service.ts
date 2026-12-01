@@ -1,4 +1,4 @@
-import type { BoardInput } from '@app/shared';
+import { byPosition, type BoardInput } from '@app/shared';
 import { AppError } from '../../common/AppError';
 import { db } from '../../prisma/db';
 
@@ -22,9 +22,17 @@ export async function listBoards(userId: number) {
 export async function getBoard(boardId: number) {
   const board = await db.orm.public.Board.where({ id: boardId })
     .select('id', 'title', 'createdAt')
+    .include('lists', (list) =>
+      list
+        .select('id', 'title', 'position')
+        .include('cards', (card) => card.select('id', 'title', 'position', 'dueDate')),
+    )
     .first();
   if (!board) throw new AppError(404, 'Board not found');
-  return board;
+  const lists = board.lists
+    .sort(byPosition)
+    .map((list) => ({ ...list, cards: list.cards.sort(byPosition) }));
+  return { ...board, lists };
 }
 
 export async function updateBoard(boardId: number, { title }: BoardInput) {

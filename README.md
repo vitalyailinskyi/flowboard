@@ -1,8 +1,8 @@
 # Flowboard
 
 A full-stack kanban board application, built as a TypeScript monorepo.
-**Current stage: boards and members** (role-based access, invitation links).
-Lists and cards are next.
+**Current stage: lists and cards** (fractional ordering, card details with due dates).
+Drag and drop is next.
 
 ## Highlights
 
@@ -11,6 +11,8 @@ Lists and cards are next.
   reuse (theft) detection.
 - **Role-based board access**: OWNER > ADMIN > MEMBER > VIEWER, checked by one
   middleware; outsiders get `404`, not `403`, so board ids can't be probed.
+- **Ordering without renumbering**: lists and cards use fractional-index keys,
+  so inserting between two items updates a single row.
 - **One validation schema, two apps**: Zod schemas live in a shared package and
   validate the same rules in the browser and on the server.
 - **Typed end to end**: strict TypeScript across API, web and shared code.
@@ -31,7 +33,7 @@ Lists and cards are next.
 ```
 flowboard/
 ├── apps/
-│   ├── api/        # Express API: modules (auth, boards, invitations), middleware, Prisma contract
+│   ├── api/        # Express API: modules (auth, boards, invitations, lists, cards), middleware, Prisma contract
 │   └── web/        # Vue app: views, Pinia store, API client, router
 ├── packages/
 │   └── shared/     # @app/shared: Zod schemas and types used by api and web
@@ -106,12 +108,12 @@ bodies are validated with Zod and rejected with `400` and per-field errors.
 Each board has members with a role. Roles form a hierarchy, and every board
 route declares the minimum role it needs.
 
-| Role   | Can                                                          |
-| ------ | ------------------------------------------------------------ |
-| VIEWER | See the board and its members, leave the board               |
-| MEMBER | Same as VIEWER for now; will edit lists and cards            |
-| ADMIN  | Rename the board, invite people, manage non-owner members    |
-| OWNER  | Everything, including managing owners and deleting the board |
+| Role   | Can                                                                 |
+| ------ | ------------------------------------------------------------------- |
+| VIEWER | See the board, its lists, cards and members, leave the board        |
+| MEMBER | Everything VIEWER can, plus create, edit and delete lists and cards |
+| ADMIN  | Rename the board, invite people, manage non-owner members           |
+| OWNER  | Everything, including managing owners and deleting the board        |
 
 ### Design decisions
 
@@ -137,7 +139,7 @@ All routes require `Authorization: Bearer <access token>`.
 | ------ | ----------------------------- | -------- | ---------------------------------------- |
 | GET    | `/boards`                     | –        | Boards the user is a member of           |
 | POST   | `/boards`                     | –        | Create a board, the caller becomes OWNER |
-| GET    | `/boards/:id`                 | VIEWER   | Board with the caller's role             |
+| GET    | `/boards/:id`                 | VIEWER   | Board with role, lists and cards         |
 | PATCH  | `/boards/:id`                 | ADMIN    | Rename                                   |
 | DELETE | `/boards/:id`                 | OWNER    | Delete with members and invitations      |
 | GET    | `/boards/:id/members`         | VIEWER   | List members                             |
@@ -145,6 +147,44 @@ All routes require `Authorization: Bearer <access token>`.
 | DELETE | `/boards/:id/members/:userId` | VIEWER   | Remove a member (ADMIN+) or leave (self) |
 | POST   | `/boards/:id/invitations`     | ADMIN    | Create an invitation link                |
 | POST   | `/invitations/:token/accept`  | –        | Join a board by invitation               |
+
+## Lists and cards
+
+A board has lists, a list has cards. Deleting a board removes its lists, and
+deleting a list removes its cards (`ON DELETE CASCADE`).
+
+### Design decisions
+
+- **Fractional positions**: `position` is a string key from
+  [fractional-indexing](https://github.com/rocicorp/fractional-indexing)
+  (`a0`, `a1`, and `a0V` between them). A new item gets a key between its
+  neighbours, so no other rows are updated.
+- **Sorted in code, not in SQL**: the database collation (`en_US.utf8`) sorts
+  `a0` before `B0` (case-insensitive), but the keys need plain character-code
+  order. One shared `byPosition()` comparator sorts on both API and web.
+- **One permission check for nested resources**: `requireBoardRole()` accepts a
+  resolver that maps `/lists/:id` or `/cards/:id` to its board, so lists and
+  cards reuse the board roles and still answer `404` to outsiders.
+- **Partial updates**: `PATCH /cards/:id` accepts any subset of fields; an
+  omitted field is left unchanged, `null` clears it.
+- **Card on its own URL**: `/b/:id/c/:cardId` opens the card in a modal over
+  the board, so a card link can be shared and survives a page reload.
+- **Optimistic rename**: a list title changes instantly and rolls back if the
+  request fails; deletions wait for the server.
+- **Due dates** are stored as `timestamptz` (UTC) and shown in the user's
+  local time.
+
+### API
+
+| Method | Path                | Min role | Description                           |
+| ------ | ------------------- | -------- | ------------------------------------- |
+| POST   | `/boards/:id/lists` | MEMBER   | Create a list at the end of the board |
+| PATCH  | `/lists/:id`        | MEMBER   | Rename a list                         |
+| DELETE | `/lists/:id`        | MEMBER   | Delete a list with its cards          |
+| POST   | `/lists/:id/cards`  | MEMBER   | Create a card at the end of the list  |
+| GET    | `/cards/:id`        | VIEWER   | Card with description                 |
+| PATCH  | `/cards/:id`        | MEMBER   | Update title, description or due date |
+| DELETE | `/cards/:id`        | MEMBER   | Delete a card                         |
 
 ## Getting started
 
@@ -202,6 +242,6 @@ After changing `apps/api/src/prisma/contract.prisma`, run
 - [x] Monorepo, tooling, shared validation package
 - [x] Authentication with refresh token rotation
 - [x] Boards, members and invitations
-- [ ] Lists and cards
+- [x] Lists and cards
 - [ ] Drag and drop
 - [ ] Tests and CI

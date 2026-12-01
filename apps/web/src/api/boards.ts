@@ -21,13 +21,31 @@ export interface Invitation {
   expiresAt: string;
 }
 
+export interface Card {
+  id: number;
+  title: string;
+  position: string;
+  dueDate: string | null;
+}
+
+export interface List {
+  id: number;
+  title: string;
+  position: string;
+  cards: Card[];
+}
+
+export interface BoardDetail extends Board {
+  lists: List[];
+}
+
 export const boardsApi = {
   list: () => api<{ boards: Board[] }>('/boards').then((r) => r.boards),
   create: (input: BoardInput) =>
     api<{ board: Board }>('/boards', { method: 'POST', body: JSON.stringify(input) }).then(
       (r) => r.board,
     ),
-  get: (id: number) => api<{ board: Board }>(`/boards/${id}`).then((r) => r.board),
+  get: (id: number) => api<{ board: BoardDetail }>(`/boards/${id}`).then((r) => r.board),
   members: (id: number) =>
     api<{ members: Member[] }>(`/boards/${id}/members`).then((r) => r.members),
   invite: (id: number, input: InvitationInput) =>

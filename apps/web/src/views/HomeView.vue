@@ -62,7 +62,7 @@ async function createBoard() {
     <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <li v-for="board in boards.boards" :key="board.id">
         <RouterLink
-          :to="{ name: 'board-settings', params: { id: board.id } }"
+          :to="{ name: 'board', params: { id: board.id } }"
           class="flex h-28 flex-col justify-between rounded-lg bg-blue-600 p-4 text-white shadow hover:bg-blue-700"
         >
           <span class="font-semibold wrap-break-word">{{ board.title }}</span>
