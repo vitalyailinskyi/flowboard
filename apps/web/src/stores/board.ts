@@ -10,6 +10,7 @@ export const useBoardStore = defineStore('board', () => {
   const board = ref<BoardDetail | null>(null);
   const notFound = ref(false);
   const canEdit = computed(() => board.value !== null && hasRole(board.value.role, 'MEMBER'));
+  const findList = (listId: number) => board.value?.lists.find((list) => list.id === listId);
 
   async function fetchBoard(id: number) {
     notFound.value = false;
@@ -30,8 +31,27 @@ export const useBoardStore = defineStore('board', () => {
 
   async function addCard(listId: number, input: CardInput) {
     const card = await cardsApi.create(listId, input);
-    board.value?.lists.find((list) => list.id === listId)?.cards.push(card);
+    findList(listId)?.cards.push(card);
   }
 
-  return { board, notFound, canEdit, fetchBoard, addList, addCard };
+  async function renameList(listId: number, input: ListInput) {
+    const list = findList(listId);
+    if (!list) return;
+    const previous = list.title;
+    list.title = input.title;
+    try {
+      await listsApi.update(listId, input);
+    } catch (e) {
+      list.title = previous;
+      throw e;
+    }
+  }
+
+  async function removeList(listId: number) {
+    if (!board.value) return;
+    await listsApi.remove(listId);
+    board.value.lists = board.value.lists.filter((list) => list.id !== listId);
+  }
+
+  return { board, notFound, canEdit, fetchBoard, addList, addCard, renameList, removeList };
 });
