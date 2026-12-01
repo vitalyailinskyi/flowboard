@@ -79,7 +79,7 @@ async function removeList() {
         <TrashIcon class="h-5 w-5" />
       </button>
     </div>
-    <ul class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-2">
+    <ul class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pt-1 pb-2">
       <li v-for="card in list.cards" :key="card.id">
         <CardItem :card="card" />
       </li>

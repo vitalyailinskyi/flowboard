@@ -1,4 +1,4 @@
-import { type CardInput, type ListInput, hasRole } from '@app/shared';
+import { type CardInput, type CardUpdateInput, type ListInput, hasRole } from '@app/shared';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { type BoardDetail, boardsApi } from '../api/boards';
@@ -11,6 +11,13 @@ export const useBoardStore = defineStore('board', () => {
   const notFound = ref(false);
   const canEdit = computed(() => board.value !== null && hasRole(board.value.role, 'MEMBER'));
   const findList = (listId: number) => board.value?.lists.find((list) => list.id === listId);
+
+  function findCard(cardId: number) {
+    for (const list of board.value?.lists ?? []) {
+      const card = list.cards.find((item) => item.id === cardId);
+      if (card) return { list, card };
+    }
+  }
 
   async function fetchBoard(id: number) {
     notFound.value = false;
@@ -53,5 +60,31 @@ export const useBoardStore = defineStore('board', () => {
     board.value.lists = board.value.lists.filter((list) => list.id !== listId);
   }
 
-  return { board, notFound, canEdit, fetchBoard, addList, addCard, renameList, removeList };
+  async function updateCard(cardId: number, input: CardUpdateInput) {
+    const updated = await cardsApi.update(cardId, input);
+    const found = findCard(cardId);
+    if (found) {
+      found.card.title = updated.title;
+      found.card.dueDate = updated.dueDate;
+    }
+  }
+
+  async function removeCard(cardId: number) {
+    await cardsApi.remove(cardId);
+    const found = findCard(cardId);
+    if (found) found.list.cards = found.list.cards.filter((item) => item.id !== cardId);
+  }
+
+  return {
+    board,
+    notFound,
+    canEdit,
+    fetchBoard,
+    addList,
+    addCard,
+    renameList,
+    removeList,
+    updateCard,
+    removeCard,
+  };
 });

@@ -2,7 +2,7 @@
 import { listSchema } from '@app/shared';
 import { Cog6ToothIcon } from '@heroicons/vue/24/outline';
 import { watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, RouterView } from 'vue-router';
 import AddItemForm from '../components/AddItemForm.vue';
 import BoardList from '../components/BoardList.vue';
 import { useBoardStore } from '../stores/board';
@@ -54,5 +54,6 @@ const addList = (title: string) => store.addList({ title });
         Пока нет ни одного списка.
       </p>
     </main>
+    <RouterView />
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef, watch } from 'vue';
+import { onMounted, useTemplateRef, watch } from 'vue';
 
 defineProps<{ title: string }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -8,6 +8,10 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 watch(open, (value) => {
   if (value) dialog.value?.showModal();
   else dialog.value?.close();
+});
+
+onMounted(() => {
+  if (open.value) dialog.value?.showModal();
 });
 </script>
 
