@@ -1,4 +1,5 @@
 import { type CardInput, type CardUpdateInput, type ListInput, hasRole } from '@app/shared';
+import { generateKeyBetween } from 'fractional-indexing';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { type BoardDetail, boardsApi } from '../api/boards';
@@ -75,6 +76,28 @@ export const useBoardStore = defineStore('board', () => {
     if (found) found.list.cards = found.list.cards.filter((item) => item.id !== cardId);
   }
 
+  async function moveCard(cardId: number, toListId: number, toIndex: number) {
+    const found = findCard(cardId);
+    const target = findList(toListId);
+    if (!board.value || !found || !target) return;
+    const boardId = board.value.id;
+    const { list, card } = found;
+
+    list.cards.splice(list.cards.indexOf(card), 1);
+    const before = target.cards[toIndex - 1]?.position ?? null;
+    const after = target.cards[toIndex]?.position ?? null;
+    card.position = generateKeyBetween(before, after);
+    target.cards.splice(toIndex, 0, card);
+
+    try {
+      await cardsApi.move(cardId, { listId: toListId, position: card.position });
+    } catch (e) {
+      // the server is the source of truth: reload instead of undoing by hand
+      await fetchBoard(boardId);
+      throw e;
+    }
+  }
+
   return {
     board,
     notFound,
@@ -86,5 +109,6 @@ export const useBoardStore = defineStore('board', () => {
     removeList,
     updateCard,
     removeCard,
+    moveCard,
   };
 });

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { cardSchema, listSchema } from '@app/shared';
 import { TrashIcon } from '@heroicons/vue/24/outline';
+import type { SortableEvent } from 'sortablejs';
 import { nextTick, ref, useTemplateRef } from 'vue';
+import { VueDraggable } from 'vue-draggable-plus';
 import type { List } from '../api/boards';
 import { useConfirm } from '../composables/useConfirm';
 import { useBoardStore } from '../stores/board';
@@ -46,6 +48,20 @@ async function removeList() {
   });
   if (ok) await store.removeList(props.list.id);
 }
+
+async function onDrop(event: SortableEvent) {
+  const toIndex = event.newIndex;
+  if (toIndex === undefined || (event.from === event.to && event.oldIndex === toIndex)) return;
+  try {
+    await store.moveCard(
+      Number(event.item.dataset.cardId),
+      Number(event.to.dataset.listId),
+      toIndex,
+    );
+  } catch {
+    // the store has already reloaded the board
+  }
+}
 </script>
 
 <template>
@@ -81,11 +97,24 @@ async function removeList() {
         <TrashIcon class="h-5 w-5" />
       </button>
     </div>
-    <ul class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pt-1 pb-2">
-      <li v-for="card in list.cards" :key="card.id">
+    <VueDraggable
+      :model-value="list.cards"
+      tag="ul"
+      group="cards"
+      :animation="150"
+      ghost-class="drag-ghost"
+      force-fallback
+      fallback-on-body
+      fallback-class="drag-fallback"
+      :disabled="!store.canEdit"
+      :data-list-id="list.id"
+      class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pt-1 pb-2"
+      @end="onDrop"
+    >
+      <li v-for="card in list.cards" :key="card.id" :data-card-id="card.id">
         <CardItem :card="card" />
       </li>
-    </ul>
+    </VueDraggable>
     <div v-if="store.canEdit" class="px-3 pb-3">
       <AddItemForm
         label="Добавить карточку"

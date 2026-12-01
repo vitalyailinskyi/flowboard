@@ -1,4 +1,4 @@
-import type { CardInput, CardUpdateInput } from '@app/shared';
+import type { CardInput, CardMoveInput, CardUpdateInput } from '@app/shared';
 import type { Card } from './boards';
 import { api } from './client';
 
@@ -20,4 +20,9 @@ export const cardsApi = {
       body: JSON.stringify(input),
     }).then((r) => r.card),
   remove: (id: number) => api<void>(`/cards/${id}`, { method: 'DELETE' }),
+  move: (id: number, input: CardMoveInput) =>
+    api<{ card: CardDetail }>(`/cards/${id}/move`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }).then((r) => r.card),
 };
