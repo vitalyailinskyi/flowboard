@@ -49,7 +49,9 @@ async function removeList() {
 </script>
 
 <template>
-  <section class="flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-gray-200 dark:bg-gray-800">
+  <section
+    class="flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-gray-200 dark:bg-gray-800 snap-start"
+  >
     <div class="flex items-start gap-1 px-3 pt-3 pb-2">
       <input
         v-if="editing"

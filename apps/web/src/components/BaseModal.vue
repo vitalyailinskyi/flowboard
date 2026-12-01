@@ -18,7 +18,7 @@ onMounted(() => {
 <template>
   <dialog
     ref="dialog"
-    class="m-auto w-full max-w-md rounded-lg bg-white text-gray-900 shadow-xl backdrop:bg-black/50 dark:bg-gray-800 dark:text-gray-100"
+    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-white text-gray-900 shadow-xl backdrop:bg-black/50 dark:bg-gray-800 dark:text-gray-100"
     @close="open = false"
     @click.self="open = false"
   >

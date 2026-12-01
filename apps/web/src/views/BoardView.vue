@@ -37,11 +37,14 @@ const addList = (title: string) => store.addList({ title });
 
     <p v-if="store.notFound" class="px-4">Доска не найдена.</p>
     <p v-else-if="!store.board" class="px-4">Загрузка...</p>
-    <main v-else class="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-4 pb-4">
+    <main
+      v-else
+      class="flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 pb-4"
+    >
       <BoardList v-for="list in store.board.lists" :key="list.id" :list="list" />
       <div
         v-if="store.canEdit"
-        class="w-72 shrink-0 rounded-lg bg-gray-200/60 p-3 dark:bg-gray-800/60"
+        class="w-72 shrink-0 rounded-lg bg-gray-200/60 p-3 dark:bg-gray-800/60 snap-start"
       >
         <AddItemForm
           label="Добавить список"
