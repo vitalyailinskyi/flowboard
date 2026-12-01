@@ -1,4 +1,4 @@
-import { cardUpdateSchema } from '@app/shared';
+import { cardMoveSchema, cardUpdateSchema } from '@app/shared';
 import { Router } from 'express';
 import { requireAuth } from '../../common/requireAuth';
 import { validate } from '../../common/validate';
@@ -18,3 +18,9 @@ cardsRouter.patch(
   controller.update,
 );
 cardsRouter.delete('/:id', requireBoardRole('MEMBER', boardIdOfCard), controller.remove);
+cardsRouter.patch(
+  '/:id/move',
+  requireBoardRole('MEMBER', boardIdOfCard),
+  validate(cardMoveSchema),
+  controller.move,
+);

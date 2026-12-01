@@ -13,3 +13,7 @@ export const remove: RequestHandler = async (req, res) => {
   await listsService.deleteList(Number(req.params['id']));
   res.status(204).end();
 };
+
+export const move: RequestHandler = async (req, res) => {
+  res.json({ list: await listsService.moveList(Number(req.params['id']), req.body) });
+};

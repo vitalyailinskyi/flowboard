@@ -19,3 +19,7 @@ export const remove: RequestHandler = async (req, res) => {
   await cardsService.deleteCard(idOf(req));
   res.status(204).end();
 };
+
+export const move: RequestHandler = async (req, res) => {
+  res.json({ card: await cardsService.moveCard(idOf(req), req.boardId!, req.body) });
+};

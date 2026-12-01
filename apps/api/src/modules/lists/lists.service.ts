@@ -1,6 +1,7 @@
-import { byPosition, type ListInput } from '@app/shared';
+import { byPosition, type ListInput, type ListMoveInput } from '@app/shared';
 import { generateKeyBetween } from 'fractional-indexing';
 import { AppError } from '../../common/AppError';
+import { assertValidPosition } from '../../common/position';
 import { db } from '../../prisma/db';
 
 export async function createList(boardId: number, { title }: ListInput) {
@@ -28,4 +29,13 @@ export async function updateList(id: number, { title }: ListInput) {
 
 export async function deleteList(id: number) {
   await db.orm.public.List.where({ id }).delete();
+}
+
+export async function moveList(id: number, { position }: ListMoveInput) {
+  assertValidPosition(position);
+  const list = await db.orm.public.List.where({ id })
+    .select('id', 'title', 'position')
+    .update({ position });
+  if (!list) throw new AppError(404, 'List not found');
+  return list;
 }

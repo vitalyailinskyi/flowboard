@@ -56,3 +56,17 @@ export const cardUpdateSchema = cardSchema
 
 export type CardInput = z.infer<typeof cardSchema>;
 export type CardUpdateInput = z.infer<typeof cardUpdateSchema>;
+
+const positionSchema = z.string().min(1).max(100);
+
+export const cardMoveSchema = z.object({
+  listId: z.number().int().positive(),
+  position: positionSchema,
+});
+
+export const listMoveSchema = z.object({
+  position: positionSchema,
+});
+
+export type CardMoveInput = z.infer<typeof cardMoveSchema>;
+export type ListMoveInput = z.infer<typeof listMoveSchema>;
