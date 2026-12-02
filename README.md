@@ -1,8 +1,8 @@
 # Flowboard
 
 A full-stack kanban board application, built as a TypeScript monorepo.
-**Current stage: lists and cards** (fractional ordering, card details with due dates).
-Drag and drop is next.
+**Current stage: drag and drop** (cards and lists, with optimistic updates).
+Tests and CI are next.
 
 ## Highlights
 
@@ -13,6 +13,8 @@ Drag and drop is next.
   middleware; outsiders get `404`, not `403`, so board ids can't be probed.
 - **Ordering without renumbering**: lists and cards use fractional-index keys,
   so inserting between two items updates a single row.
+- **Optimistic drag and drop**: cards and lists move instantly with one
+  request per move; if it fails, the board is reloaded from the server.
 - **One validation schema, two apps**: Zod schemas live in a shared package and
   validate the same rules in the browser and on the server.
 - **Typed end to end**: strict TypeScript across API, web and shared code.
@@ -21,12 +23,12 @@ Drag and drop is next.
 
 ## Tech stack
 
-| Layer    | Technologies                                               |
-| -------- | ---------------------------------------------------------- |
-| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4 |
-| Backend  | Node.js, Express 5, TypeScript, Zod, argon2, jose (JWT)    |
-| Database | PostgreSQL 17 (Docker), Prisma 8 (release candidate)       |
-| Tooling  | pnpm workspaces, ESLint (flat config), Prettier            |
+| Layer    | Technologies                                                                   |
+| -------- | ------------------------------------------------------------------------------ |
+| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4, vue-draggable-plus |
+| Backend  | Node.js, Express 5, TypeScript, Zod, argon2, jose (JWT)                        |
+| Database | PostgreSQL 17 (Docker), Prisma 8 (release candidate)                           |
+| Tooling  | pnpm workspaces, ESLint (flat config), Prettier                                |
 
 ## Project structure
 
@@ -186,6 +188,39 @@ deleting a list removes its cards (`ON DELETE CASCADE`).
 | PATCH  | `/cards/:id`        | MEMBER   | Update title, description or due date |
 | DELETE | `/cards/:id`        | MEMBER   | Delete a card                         |
 
+## Drag and drop
+
+Cards can be dragged within a list and between lists; lists are dragged by
+their title. VIEWERs can see the board but cannot drag.
+
+### Design decisions
+
+- **The client picks the position**: only the browser knows the drop
+  neighbours, so it sends `generateKeyBetween(above, below)`. A move updates a
+  single row, and quick successive moves don't depend on each other.
+- **The server still checks**: the target list must be on the same board
+  (`404` otherwise), and the key is validated with the same library, so a
+  malformed key can't break later inserts (`400`).
+- **Optimistic, with a reload on failure**: the store moves the item at once.
+  If the request fails, the board is fetched again instead of undoing the
+  change by hand, so the screen always ends up matching the database.
+- **The drag library doesn't own the data**: vue-draggable-plus (SortableJS)
+  only reports "card X was dropped into list Y at index N"; one store action,
+  `moveCard()`, does the rest.
+- **Keyboard alternative**: dragging needs a mouse or a finger, so the card
+  modal has a "Move" control (list and position selects) that calls the same
+  store action.
+- **Touch and scrolling**: on touch screens dragging starts after a 200 ms
+  long press, so a swipe still scrolls the board. Scroll snapping is paused
+  while dragging (`:has(.drag-ghost)`), otherwise it blocks auto-scroll.
+
+### API
+
+| Method | Path              | Min role | Description                                          |
+| ------ | ----------------- | -------- | ---------------------------------------------------- |
+| PATCH  | `/cards/:id/move` | MEMBER   | Move a card: `{ listId, position }`, same board only |
+| PATCH  | `/lists/:id/move` | MEMBER   | Move a list: `{ position }`                          |
+
 ## Getting started
 
 **Requirements:** Node.js 22+, pnpm, Docker.
@@ -243,5 +278,5 @@ After changing `apps/api/src/prisma/contract.prisma`, run
 - [x] Authentication with refresh token rotation
 - [x] Boards, members and invitations
 - [x] Lists and cards
-- [ ] Drag and drop
+- [x] Drag and drop
 - [ ] Tests and CI
