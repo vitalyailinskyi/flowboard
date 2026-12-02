@@ -30,7 +30,7 @@ Tests, CI and deployment are next.
 | Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4, vue-draggable-plus, Socket.IO client |
 | Backend  | Node.js, Express 5, Socket.IO, TypeScript, Zod, argon2, jose (JWT)                               |
 | Database | PostgreSQL 17 (Docker), Prisma 8 (release candidate)                                             |
-| Tooling  | pnpm workspaces, ESLint (flat config), Prettier                                                  |
+| Tooling  | pnpm workspaces, ESLint (flat config), Prettier, Vitest, Supertest                               |
 
 ## Project structure
 
@@ -263,6 +263,39 @@ room, and other members apply it to their local state.
 | server → client | `list:deleted`                  | list id                               |
 | server → client | `presence`                      | board id, users viewing it            |
 
+## Testing
+
+**API integration tests** (Vitest + Supertest) send real HTTP requests to the Express app
+and check the responses and the database:
+
+- **Auth**: registration, login, the httpOnly refresh cookie, token rotation, and reuse
+  detection: replaying a rotated token revokes every session of the user.
+- **Permissions**: a non-member gets 404 (the board's existence is not revealed), a VIEWER
+  can read but gets 403 on writes, a MEMBER can create cards.
+- **Card moves**: a card can't be moved to a list of another board, even by a user who has
+  access to both; an invalid fractional position is rejected.
+
+Design decisions:
+
+- **A separate PostgreSQL** on port 5433 with its data in `tmpfs`: fast, and never touches
+  the development database. A guard in the setup file refuses to run against any database
+  whose name does not end in `_test`.
+- **A clean database for every test**: `TRUNCATE ... RESTART IDENTITY CASCADE` in
+  `beforeEach`, so tests are independent and ids are predictable.
+- **`app` is separate from `listen`**: Supertest calls the Express app directly, with no
+  port and no Socket.IO server.
+- **Test data is built in the database**, not through the API, so each test checks one thing.
+
+**Frontend unit tests** (Vitest) cover the logic without the UI: socket event handlers of the
+board store, the optimistic card move with its rollback (the API layer is mocked), and due
+date conversions between Postgres, `datetime-local` and UTC (with fake timers).
+
+```bash
+docker compose up -d db-test   # the test database
+cd apps/api && pnpm test:db    # create its tables (again after every container restart)
+cd ../.. && pnpm test          # run API and web tests
+```
+
 ## Getting started
 
 **Requirements:** Node.js 22+, pnpm, Docker.
@@ -310,6 +343,7 @@ pnpm dev
 | `pnpm dev`    | Run API and web in parallel              |
 | `pnpm lint`   | Lint the whole workspace                 |
 | `pnpm format` | Format the whole workspace with Prettier |
+| `pnpm test`   | Run API and web tests                    |
 
 After changing `apps/api/src/prisma/contract.prisma`, run
 `pnpm prisma contract emit` and then `pnpm prisma db update` from `apps/api`.
