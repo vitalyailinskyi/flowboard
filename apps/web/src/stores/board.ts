@@ -164,6 +164,30 @@ export const useBoardStore = defineStore('board', () => {
     if (found) found.list.cards = found.list.cards.filter((item) => item.id !== cardId);
   }
 
+  function applyListCreated({ list }: EventData<'list:created'>) {
+    if (!board.value || findList(list.id)) return;
+    const { id, title, position } = list;
+    insertSorted(board.value.lists, { id, title, position, cards: [] });
+  }
+
+  function applyListUpdated({ list }: EventData<'list:updated'>) {
+    const found = findList(list.id);
+    if (found) found.title = list.title;
+  }
+
+  function applyListMoved({ listId, position }: EventData<'list:moved'>) {
+    const list = findList(listId);
+    if (!board.value || !list) return;
+    const { lists } = board.value;
+    lists.splice(lists.indexOf(list), 1);
+    list.position = position;
+    insertSorted(lists, list);
+  }
+
+  function applyListDeleted({ listId }: EventData<'list:deleted'>) {
+    if (board.value) board.value.lists = board.value.lists.filter((list) => list.id !== listId);
+  }
+
   return {
     board,
     notFound,
@@ -181,5 +205,9 @@ export const useBoardStore = defineStore('board', () => {
     applyCardUpdated,
     applyCardMoved,
     applyCardDeleted,
+    applyListCreated,
+    applyListUpdated,
+    applyListMoved,
+    applyListDeleted,
   };
 });

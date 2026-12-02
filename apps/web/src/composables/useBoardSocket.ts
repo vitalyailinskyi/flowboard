@@ -15,6 +15,10 @@ export function useBoardSocket(boardId: () => number) {
   socket.on('card:updated', store.applyCardUpdated);
   socket.on('card:moved', store.applyCardMoved);
   socket.on('card:deleted', store.applyCardDeleted);
+  socket.on('list:created', store.applyListCreated);
+  socket.on('list:updated', store.applyListUpdated);
+  socket.on('list:moved', store.applyListMoved);
+  socket.on('list:deleted', store.applyListDeleted);
   socket.connect();
 
   watch(boardId, (_id, oldId) => {
@@ -28,6 +32,10 @@ export function useBoardSocket(boardId: () => number) {
     socket.off('card:updated', store.applyCardUpdated);
     socket.off('card:moved', store.applyCardMoved);
     socket.off('card:deleted', store.applyCardDeleted);
+    socket.off('list:created', store.applyListCreated);
+    socket.off('list:updated', store.applyListUpdated);
+    socket.off('list:moved', store.applyListMoved);
+    socket.off('list:deleted', store.applyListDeleted);
     socket.disconnect();
   });
 }
