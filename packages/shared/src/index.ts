@@ -93,6 +93,12 @@ export interface ServerToClientEvents {
   'list:updated': (data: { list: ListPayload }) => void;
   'list:moved': (data: { listId: number; position: string }) => void;
   'list:deleted': (data: { listId: number }) => void;
+  presence: (data: { boardId: number; users: PresenceUser[] }) => void;
+}
+
+export interface PresenceUser {
+  id: number;
+  name: string;
 }
 
 export interface ClientToServerEvents {

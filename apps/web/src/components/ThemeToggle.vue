@@ -8,7 +8,7 @@ const { isDark, toggle } = useTheme();
 <template>
   <button
     type="button"
-    class="fixed top-4 right-4 rounded-full p-2 text-gray-700 hover:bg-gray-200 dark:text-gray-200 dark:hover:bg-gray-700"
+    class="fixed top-3 right-4 rounded-full p-2 text-gray-700 hover:bg-gray-200 dark:text-gray-200 dark:hover:bg-gray-700"
     :aria-label="isDark ? 'Включить светлую тему' : 'Включить тёмную тему'"
     @click="toggle"
   >

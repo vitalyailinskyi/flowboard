@@ -1,9 +1,14 @@
-import { onUnmounted, watch } from 'vue';
+import type { PresenceUser, ServerToClientEvents } from '@app/shared';
+import { onUnmounted, ref, watch } from 'vue';
 import { socket } from '../api/socket';
 import { useBoardStore } from '../stores/board';
 
 export function useBoardSocket(boardId: () => number) {
   const store = useBoardStore();
+  const viewers = ref<PresenceUser[]>([]);
+  const onPresence: ServerToClientEvents['presence'] = ({ boardId: id, users }) => {
+    if (id === boardId()) viewers.value = users;
+  };
   async function join() {
     const ok = await socket.emitWithAck('board:join', boardId());
     if (!ok) console.warn(`Realtime: cannot join board ${boardId()}`);
@@ -27,6 +32,7 @@ export function useBoardSocket(boardId: () => number) {
   socket.on('list:updated', store.applyListUpdated);
   socket.on('list:moved', store.applyListMoved);
   socket.on('list:deleted', store.applyListDeleted);
+  socket.on('presence', onPresence);
   socket.connect();
 
   watch(boardId, (_id, oldId) => {
@@ -44,6 +50,9 @@ export function useBoardSocket(boardId: () => number) {
     socket.off('list:updated', store.applyListUpdated);
     socket.off('list:moved', store.applyListMoved);
     socket.off('list:deleted', store.applyListDeleted);
+    socket.off('presence', onPresence);
     socket.disconnect();
   });
+
+  return { viewers };
 }
