@@ -70,3 +70,32 @@ export const listMoveSchema = z.object({
 
 export type CardMoveInput = z.infer<typeof cardMoveSchema>;
 export type ListMoveInput = z.infer<typeof listMoveSchema>;
+
+export interface CardPayload {
+  id: number;
+  title: string;
+  position: string;
+  dueDate: string | null;
+}
+
+export interface ListPayload {
+  id: number;
+  title: string;
+  position: string;
+}
+
+export interface ServerToClientEvents {
+  'card:created': (data: { listId: number; card: CardPayload }) => void;
+  'card:updated': (data: { card: CardPayload }) => void;
+  'card:moved': (data: { cardId: number; listId: number; position: string }) => void;
+  'card:deleted': (data: { cardId: number }) => void;
+  'list:created': (data: { list: ListPayload }) => void;
+  'list:updated': (data: { list: ListPayload }) => void;
+  'list:moved': (data: { listId: number; position: string }) => void;
+  'list:deleted': (data: { listId: number }) => void;
+}
+
+export interface ClientToServerEvents {
+  'board:join': (boardId: number, ack: (ok: boolean) => void) => void;
+  'board:leave': (boardId: number) => void;
+}

@@ -1,11 +1,12 @@
 import { Mutex } from 'async-mutex';
 
-const BASE = 'http://localhost:4000';
+export const BASE = 'http://localhost:4000';
 
 let accessToken: string | null = null;
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
 };
+export const getAccessToken = () => accessToken;
 
 let onSessionLost: (() => void) | null = null;
 export const setOnSessionLost = (fn: () => void) => {

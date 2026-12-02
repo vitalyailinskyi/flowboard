@@ -8,6 +8,7 @@ import { RouterLink, RouterView } from 'vue-router';
 import AddItemForm from '../components/AddItemForm.vue';
 import BoardList from '../components/BoardList.vue';
 import { useBoardStore } from '../stores/board';
+import { useBoardSocket } from '../composables/useBoardSocket';
 
 const props = defineProps<{ id: number }>();
 const store = useBoardStore();
@@ -17,6 +18,8 @@ watch(
   (id) => store.fetchBoard(id),
   { immediate: true },
 );
+
+useBoardSocket(() => props.id);
 
 const addList = (title: string) => store.addList({ title });
 async function onListDrop(event: SortableEvent) {
