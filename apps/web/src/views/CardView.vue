@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { type CardDetail, cardsApi } from '../api/cards';
 import { ApiError } from '../api/client';
 import BaseModal from '../components/BaseModal.vue';
+import CardMoveForm from '../components/CardMoveForm.vue';
 import { useConfirm } from '../composables/useConfirm';
 import { useBoardStore } from '../stores/board';
 import { fromDateTimeInput, toDateTimeInput } from '../utils/dueDate';
@@ -114,6 +115,7 @@ async function remove() {
         <span class="text-sm text-gray-600 dark:text-gray-300">Срок</span>
         <input v-model="dueDate" type="datetime-local" class="input" :disabled="!store.canEdit" />
       </label>
+      <CardMoveForm v-if="store.canEdit" :card-id="cardId" />
       <p v-if="error" class="error-text">{{ error }}</p>
       <div v-if="store.canEdit" class="flex items-center gap-2">
         <button type="button" class="btn-danger mr-auto" @click="remove">Удалить</button>

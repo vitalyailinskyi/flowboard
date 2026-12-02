@@ -53,4 +53,17 @@
   .error-text {
     @apply mt-1 text-sm text-red-600 dark:text-red-400;
   }
+
+  /* placeholder that shows where the card will land */
+  .drag-ghost {
+    @apply rounded-md bg-gray-300 dark:bg-gray-500;
+  }
+  .drag-ghost > * {
+    @apply invisible;
+  }
+
+  /* copy of the card that follows the cursor */
+  .drag-fallback {
+    @apply rotate-2 cursor-grabbing opacity-100! shadow-xl;
+  }
 }

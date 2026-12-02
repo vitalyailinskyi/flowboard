@@ -1,4 +1,5 @@
 import { type CardInput, type CardUpdateInput, type ListInput, hasRole } from '@app/shared';
+import { generateKeyBetween } from 'fractional-indexing';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { type BoardDetail, boardsApi } from '../api/boards';
@@ -17,6 +18,14 @@ export const useBoardStore = defineStore('board', () => {
       const card = list.cards.find((item) => item.id === cardId);
       if (card) return { list, card };
     }
+  }
+
+  // Puts the item at the index and gives it a key between its new neighbours
+  function insertAt<T extends { position: string }>(items: T[], item: T, index: number) {
+    const before = items[index - 1]?.position ?? null;
+    const after = items[index]?.position ?? null;
+    item.position = generateKeyBetween(before, after);
+    items.splice(index, 0, item);
   }
 
   async function fetchBoard(id: number) {
@@ -75,6 +84,42 @@ export const useBoardStore = defineStore('board', () => {
     if (found) found.list.cards = found.list.cards.filter((item) => item.id !== cardId);
   }
 
+  async function moveCard(cardId: number, toListId: number, toIndex: number) {
+    const found = findCard(cardId);
+    const target = findList(toListId);
+    if (!board.value || !found || !target) return;
+    const boardId = board.value.id;
+    const { list, card } = found;
+
+    list.cards.splice(list.cards.indexOf(card), 1);
+    insertAt(target.cards, card, toIndex);
+
+    try {
+      await cardsApi.move(cardId, { listId: toListId, position: card.position });
+    } catch (e) {
+      // the server is the source of truth: reload instead of undoing by hand
+      await fetchBoard(boardId);
+      throw e;
+    }
+  }
+
+  async function moveList(listId: number, toIndex: number) {
+    const list = findList(listId);
+    if (!board.value || !list) return;
+    const boardId = board.value.id;
+    const { lists } = board.value;
+
+    lists.splice(lists.indexOf(list), 1);
+    insertAt(lists, list, toIndex);
+
+    try {
+      await listsApi.move(listId, { position: list.position });
+    } catch (e) {
+      await fetchBoard(boardId);
+      throw e;
+    }
+  }
+
   return {
     board,
     notFound,
@@ -86,5 +131,7 @@ export const useBoardStore = defineStore('board', () => {
     removeList,
     updateCard,
     removeCard,
+    moveCard,
+    moveList,
   };
 });
