@@ -1,4 +1,5 @@
 import type { ClientToServerEvents, ServerToClientEvents } from '@app/shared';
+import type { Request } from 'express';
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import { verifyAccessToken } from '../modules/auth/tokens';
@@ -51,4 +52,16 @@ export function initRealtime(server: HttpServer) {
       await socket.leave(roomOf(boardId));
     });
   });
+}
+
+// Sends an event to everyone on the request's board except the author
+export function broadcast<E extends keyof ServerToClientEvents>(
+  req: Request,
+  event: E,
+  ...args: Parameters<ServerToClientEvents[E]>
+) {
+  if (!io || req.boardId === undefined) return;
+  const room = io.to(roomOf(req.boardId));
+  const authorSocketId = req.get('x-socket-id');
+  (authorSocketId ? room.except(authorSocketId) : room).emit(event, ...args);
 }
