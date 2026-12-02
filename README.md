@@ -1,8 +1,8 @@
 # Flowboard
 
 A full-stack kanban board application, built as a TypeScript monorepo.
-**Current stage: drag and drop** (cards and lists, with optimistic updates).
-Tests and CI are next.
+**Current stage: real-time collaboration** (live updates and presence over WebSocket).
+Tests, CI and deployment are next.
 
 ## Highlights
 
@@ -15,6 +15,8 @@ Tests and CI are next.
   so inserting between two items updates a single row.
 - **Optimistic drag and drop**: cards and lists move instantly with one
   request per move; if it fails, the board is reloaded from the server.
+- **Real-time collaboration**: changes made by one member appear instantly for
+  everyone on the board, with a "who is here" indicator.
 - **One validation schema, two apps**: Zod schemas live in a shared package and
   validate the same rules in the browser and on the server.
 - **Typed end to end**: strict TypeScript across API, web and shared code.
@@ -23,19 +25,19 @@ Tests and CI are next.
 
 ## Tech stack
 
-| Layer    | Technologies                                                                   |
-| -------- | ------------------------------------------------------------------------------ |
-| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4, vue-draggable-plus |
-| Backend  | Node.js, Express 5, TypeScript, Zod, argon2, jose (JWT)                        |
-| Database | PostgreSQL 17 (Docker), Prisma 8 (release candidate)                           |
-| Tooling  | pnpm workspaces, ESLint (flat config), Prettier                                |
+| Layer    | Technologies                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4, vue-draggable-plus, Socket.IO client |
+| Backend  | Node.js, Express 5, Socket.IO, TypeScript, Zod, argon2, jose (JWT)                               |
+| Database | PostgreSQL 17 (Docker), Prisma 8 (release candidate)                                             |
+| Tooling  | pnpm workspaces, ESLint (flat config), Prettier                                                  |
 
 ## Project structure
 
 ```
 flowboard/
 ├── apps/
-│   ├── api/        # Express API: modules (auth, boards, invitations, lists, cards), middleware, Prisma contract
+│   ├── api/        # Express API: modules (auth, boards, invitations, lists, cards), realtime (Socket.IO), middleware, Prisma contract
 │   └── web/        # Vue app: views, Pinia store, API client, router
 ├── packages/
 │   └── shared/     # @app/shared: Zod schemas and types used by api and web
@@ -221,6 +223,46 @@ their title. VIEWERs can see the board but cannot drag.
 | PATCH  | `/cards/:id/move` | MEMBER   | Move a card: `{ listId, position }`, same board only |
 | PATCH  | `/lists/:id/move` | MEMBER   | Move a list: `{ position }`                          |
 
+## Real-time collaboration
+
+Every open board joins a Socket.IO room `board:<id>`. Changes still go through
+the REST API; after a successful change the server broadcasts an event to the
+room, and other members apply it to their local state.
+
+### Design decisions
+
+- **REST for writes, socket for notifications**: validation, permissions and
+  the database stay in one place; the socket only tells others what happened.
+- **Typed event contract**: event names and payloads are TypeScript interfaces
+  in `@app/shared`, used by both the Socket.IO server and client.
+- **Authenticated handshake**: the access token is checked once per connection,
+  and joining a room requires board membership (invalid ids are rejected).
+- **The author is skipped**: the client sends its socket id in `X-Socket-Id`,
+  and the server broadcasts with `except(socketId)`, so an optimistic change is
+  not applied twice.
+- **Events are placed by position**: a received card or list is inserted by
+  its fractional key, so every client ends up with the same order.
+- **Recovery after reconnect**: events missed while offline are not replayed;
+  after rejoining the room the client reloads the board. A rejected handshake
+  (expired token) triggers a token refresh and a new connection.
+- **Presence without extra state**: "who is here" is built from the sockets in
+  the room (`fetchSockets()`), deduplicated by user, so several tabs count as
+  one person. With the Redis adapter this also works across several servers.
+
+### Events
+
+| Direction       | Event                           | Payload                               |
+| --------------- | ------------------------------- | ------------------------------------- |
+| client → server | `board:join`                    | board id, acknowledged `true`/`false` |
+| client → server | `board:leave`                   | board id                              |
+| server → client | `card:created` / `card:updated` | card (and list id on create)          |
+| server → client | `card:moved`                    | card id, list id, position            |
+| server → client | `card:deleted`                  | card id                               |
+| server → client | `list:created` / `list:updated` | list                                  |
+| server → client | `list:moved`                    | list id, position                     |
+| server → client | `list:deleted`                  | list id                               |
+| server → client | `presence`                      | board id, users viewing it            |
+
 ## Getting started
 
 **Requirements:** Node.js 22+, pnpm, Docker.
@@ -279,4 +321,5 @@ After changing `apps/api/src/prisma/contract.prisma`, run
 - [x] Boards, members and invitations
 - [x] Lists and cards
 - [x] Drag and drop
+- [x] Real-time collaboration
 - [ ] Tests and CI

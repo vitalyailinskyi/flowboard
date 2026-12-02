@@ -7,6 +7,8 @@ import { VueDraggable } from 'vue-draggable-plus';
 import { RouterLink, RouterView } from 'vue-router';
 import AddItemForm from '../components/AddItemForm.vue';
 import BoardList from '../components/BoardList.vue';
+import BoardViewers from '../components/BoardViewers.vue';
+import { useBoardSocket } from '../composables/useBoardSocket';
 import { useBoardStore } from '../stores/board';
 
 const props = defineProps<{ id: number }>();
@@ -17,6 +19,8 @@ watch(
   (id) => store.fetchBoard(id),
   { immediate: true },
 );
+
+const { viewers } = useBoardSocket(() => props.id);
 
 const addList = (title: string) => store.addList({ title });
 async function onListDrop(event: SortableEvent) {
@@ -43,6 +47,7 @@ async function onListDrop(event: SortableEvent) {
         >
           <Cog6ToothIcon class="h-6 w-6" />
         </RouterLink>
+        <BoardViewers :users="viewers" class="ml-auto" />
       </template>
     </header>
 

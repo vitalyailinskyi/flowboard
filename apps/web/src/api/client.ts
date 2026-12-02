@@ -1,10 +1,15 @@
 import { Mutex } from 'async-mutex';
 
-const BASE = 'http://localhost:4000';
+export const BASE = 'http://localhost:4000';
 
 let accessToken: string | null = null;
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
+};
+export const getAccessToken = () => accessToken;
+let socketId: string | undefined;
+export const setSocketId = (id: string | undefined) => {
+  socketId = id;
 };
 
 let onSessionLost: (() => void) | null = null;
@@ -29,6 +34,7 @@ function rawFetch(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers);
   if (options.body) headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+  if (socketId) headers.set('X-Socket-Id', socketId);
   return fetch(BASE + path, { ...options, headers, credentials: 'include' });
 }
 

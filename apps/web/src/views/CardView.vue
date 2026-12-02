@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type CardUpdateInput, cardUpdateSchema } from '@app/shared';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { type CardDetail, cardsApi } from '../api/cards';
 import { ApiError } from '../api/client';
@@ -45,6 +45,15 @@ watch(
 
 watch(open, (value) => {
   if (!value) router.push({ name: 'board', params: { id: props.id } });
+});
+
+// Another member deleted this card (or its list): close instead of showing a stale form
+const onBoard = computed(
+  () =>
+    store.board?.lists.some((list) => list.cards.some((card) => card.id === props.cardId)) ?? false,
+);
+watch(onBoard, (now, before) => {
+  if (before && !now) open.value = false;
 });
 
 async function save() {
