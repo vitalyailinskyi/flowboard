@@ -1,4 +1,11 @@
-import { type CardInput, type CardUpdateInput, type ListInput, hasRole } from '@app/shared';
+import {
+  type CardInput,
+  type CardUpdateInput,
+  type ListInput,
+  type ServerToClientEvents,
+  byPosition,
+  hasRole,
+} from '@app/shared';
 import { generateKeyBetween } from 'fractional-indexing';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
@@ -6,6 +13,8 @@ import { type BoardDetail, boardsApi } from '../api/boards';
 import { cardsApi } from '../api/cards';
 import { ApiError } from '../api/client';
 import { listsApi } from '../api/lists';
+
+type EventData<E extends keyof ServerToClientEvents> = Parameters<ServerToClientEvents[E]>[0];
 
 export const useBoardStore = defineStore('board', () => {
   const board = ref<BoardDetail | null>(null);
@@ -26,6 +35,12 @@ export const useBoardStore = defineStore('board', () => {
     const after = items[index]?.position ?? null;
     item.position = generateKeyBetween(before, after);
     items.splice(index, 0, item);
+  }
+
+  // The item already has its position from the server: put it where the order says
+  function insertSorted<T extends { id: number; position: string }>(items: T[], item: T) {
+    const index = items.findIndex((other) => byPosition(item, other) < 0);
+    items.splice(index === -1 ? items.length : index, 0, item);
   }
 
   async function fetchBoard(id: number) {
@@ -120,6 +135,35 @@ export const useBoardStore = defineStore('board', () => {
     }
   }
 
+  // Changes made by other members, received over the socket: local state only, no requests
+  function applyCardCreated({ listId, card }: EventData<'card:created'>) {
+    const list = findList(listId);
+    if (!list || findCard(card.id)) return;
+    const { id, title, position, dueDate } = card;
+    insertSorted(list.cards, { id, title, position, dueDate });
+  }
+
+  function applyCardUpdated({ card }: EventData<'card:updated'>) {
+    const found = findCard(card.id);
+    if (!found) return;
+    found.card.title = card.title;
+    found.card.dueDate = card.dueDate;
+  }
+
+  function applyCardMoved({ cardId, listId, position }: EventData<'card:moved'>) {
+    const found = findCard(cardId);
+    const target = findList(listId);
+    if (!found || !target) return;
+    found.list.cards.splice(found.list.cards.indexOf(found.card), 1);
+    found.card.position = position;
+    insertSorted(target.cards, found.card);
+  }
+
+  function applyCardDeleted({ cardId }: EventData<'card:deleted'>) {
+    const found = findCard(cardId);
+    if (found) found.list.cards = found.list.cards.filter((item) => item.id !== cardId);
+  }
+
   return {
     board,
     notFound,
@@ -133,5 +177,9 @@ export const useBoardStore = defineStore('board', () => {
     removeCard,
     moveCard,
     moveList,
+    applyCardCreated,
+    applyCardUpdated,
+    applyCardMoved,
+    applyCardDeleted,
   };
 });

@@ -1,7 +1,9 @@
 import { onUnmounted, watch } from 'vue';
 import { socket } from '../api/socket';
+import { useBoardStore } from '../stores/board';
 
 export function useBoardSocket(boardId: () => number) {
+  const store = useBoardStore();
   async function join() {
     const ok = await socket.emitWithAck('board:join', boardId());
     if (!ok) console.warn(`Realtime: cannot join board ${boardId()}`);
@@ -9,6 +11,10 @@ export function useBoardSocket(boardId: () => number) {
 
   // 'connect' also fires after a reconnect, and the server forgets rooms then
   socket.on('connect', join);
+  socket.on('card:created', store.applyCardCreated);
+  socket.on('card:updated', store.applyCardUpdated);
+  socket.on('card:moved', store.applyCardMoved);
+  socket.on('card:deleted', store.applyCardDeleted);
   socket.connect();
 
   watch(boardId, (_id, oldId) => {
@@ -18,6 +24,10 @@ export function useBoardSocket(boardId: () => number) {
 
   onUnmounted(() => {
     socket.off('connect', join);
+    socket.off('card:created', store.applyCardCreated);
+    socket.off('card:updated', store.applyCardUpdated);
+    socket.off('card:moved', store.applyCardMoved);
+    socket.off('card:deleted', store.applyCardDeleted);
     socket.disconnect();
   });
 }
