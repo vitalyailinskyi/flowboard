@@ -9,8 +9,16 @@ export function useBoardSocket(boardId: () => number) {
     if (!ok) console.warn(`Realtime: cannot join board ${boardId()}`);
   }
 
+  let reconnecting = false;
+  async function onConnect() {
+    await join();
+    // Events sent while we were offline are lost: reload once we are back in the room
+    if (reconnecting) await store.fetchBoard(boardId());
+    reconnecting = true;
+  }
+
   // 'connect' also fires after a reconnect, and the server forgets rooms then
-  socket.on('connect', join);
+  socket.on('connect', onConnect);
   socket.on('card:created', store.applyCardCreated);
   socket.on('card:updated', store.applyCardUpdated);
   socket.on('card:moved', store.applyCardMoved);
@@ -27,7 +35,7 @@ export function useBoardSocket(boardId: () => number) {
   });
 
   onUnmounted(() => {
-    socket.off('connect', join);
+    socket.off('connect', onConnect);
     socket.off('card:created', store.applyCardCreated);
     socket.off('card:updated', store.applyCardUpdated);
     socket.off('card:moved', store.applyCardMoved);
