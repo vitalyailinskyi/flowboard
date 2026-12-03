@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.env
+**/*.test.ts
+.git
+.github
+apps/api/src/test
+apps/api/.claude
+apps/api/.agents
+apps/api/.cursor
+apps/api/.devin

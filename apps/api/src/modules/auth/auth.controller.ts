@@ -8,7 +8,7 @@ function setRefreshCookie(res: Response, token: string) {
     sameSite: 'lax',
     secure: process.env['NODE_ENV'] === 'production',
     maxAge: REFRESH_TTL_MS,
-    path: '/auth',
+    path: '/api/auth',
   });
 }
 
@@ -34,7 +34,7 @@ export const refresh: RequestHandler = async (req, res) => {
 
 export const logout: RequestHandler = async (req, res) => {
   await authService.logout(req.cookies['refreshToken']);
-  res.clearCookie('refreshToken', { path: '/auth' });
+  res.clearCookie('refreshToken', { path: '/api/auth' });
   res.status(204).end();
 };
 

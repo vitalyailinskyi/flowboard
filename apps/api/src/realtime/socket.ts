@@ -31,9 +31,7 @@ async function sendPresence(boardId: number) {
 }
 
 export function initRealtime(server: HttpServer) {
-  io = new Server(server, {
-    cors: { origin: process.env['WEB_ORIGIN'], credentials: true },
-  });
+  io = new Server(server);
 
   // Runs once per connection, like requireAuth for HTTP
   io.use(async (socket, next) => {
