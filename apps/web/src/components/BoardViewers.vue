@@ -38,14 +38,14 @@ const colorOf = (id: number) => COLORS[id % COLORS.length];
       :title="user.name"
       :style="{ cursor: 'default' }"
     >
-      {{ initial(user.name) }}
+      <span class="font-[Roboto]">{{ initial(user.name) }}</span>
     </li>
     <li
       v-if="users.length > MAX"
       class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-400 text-xs font-semibold text-white ring-2 ring-gray-100 dark:bg-gray-600 dark:ring-gray-900"
       :title="hiddenNames"
     >
-      +{{ users.length - MAX }}
+      <span class="font-[Roboto]">+{{ users.length - MAX }}</span>
     </li>
   </ul>
 </template>

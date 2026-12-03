@@ -1,5 +1,6 @@
 # Flowboard
 
+![CI](https://github.com/vitalyailinskyi/flowboard/actions/workflows/ci.yml/badge.svg)
 A full-stack kanban board application, built as a TypeScript monorepo.
 **Current stage: real-time collaboration** (live updates and presence over WebSocket).
 Tests, CI and deployment are next.
@@ -338,12 +339,14 @@ pnpm dev
 
 ### Scripts
 
-| Command       | Description                              |
-| ------------- | ---------------------------------------- |
-| `pnpm dev`    | Run API and web in parallel              |
-| `pnpm lint`   | Lint the whole workspace                 |
-| `pnpm format` | Format the whole workspace with Prettier |
-| `pnpm test`   | Run API and web tests                    |
+| Command             | Description                              |
+| ------------------- | ---------------------------------------- |
+| `pnpm dev`          | Run API and web in parallel              |
+| `pnpm lint`         | Lint the whole workspace                 |
+| `pnpm format`       | Format the whole workspace with Prettier |
+| `pnpm test`         | Run API and web tests                    |
+| `pnpm typecheck`    | Type-check API and web                   |
+| `pnpm format:check` | Check formatting without changing files  |
 
 After changing `apps/api/src/prisma/contract.prisma`, run
 `pnpm prisma contract emit` and then `pnpm prisma db update` from `apps/api`.
@@ -356,4 +359,4 @@ After changing `apps/api/src/prisma/contract.prisma`, run
 - [x] Lists and cards
 - [x] Drag and drop
 - [x] Real-time collaboration
-- [ ] Tests and CI
+- [x] Tests and CI

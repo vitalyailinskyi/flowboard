@@ -4,10 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "pnpm -r run test",
+    "test": "pnpm -r --stream run test",
     "dev": "pnpm --parallel -r dev",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r run typecheck",
+    "format:check": "prettier --check ."
   },
   "keywords": [],
   "author": "",
