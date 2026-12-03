@@ -4,4 +4,5 @@ import { initRealtime } from './realtime/socket';
 
 const server = createServer(app);
 initRealtime(server);
-server.listen(4000, () => console.log('Server is running on http://localhost:4000'));
+const port = Number(process.env['PORT'] ?? 4000);
+server.listen(port, () => console.log(`Server is running on port ${port}`));
