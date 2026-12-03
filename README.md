@@ -1,9 +1,13 @@
 # Flowboard
 
 ![CI](https://github.com/vitalyailinskyi/flowboard/actions/workflows/ci.yml/badge.svg)
-A full-stack kanban board application, built as a TypeScript monorepo.
-**Current stage: real-time collaboration** (live updates and presence over WebSocket).
-Tests, CI and deployment are next.
+
+A full-stack kanban board with real-time collaboration, built as a TypeScript monorepo.
+
+**Live demo:** https://flowboard-xcsy.onrender.com
+(free hosting: the first visit after a quiet period takes about a minute to wake the server)
+
+![Flowboard board view](docs/board.png)
 
 ## Highlights
 
@@ -21,6 +25,9 @@ Tests, CI and deployment are next.
 - **One validation schema, two apps**: Zod schemas live in a shared package and
   validate the same rules in the browser and on the server.
 - **Typed end to end**: strict TypeScript across API, web and shared code.
+- **Tested and deployed**: API integration tests against a real PostgreSQL,
+  frontend unit tests, GitHub Actions CI on every pull request, and a single
+  Docker image deployed to Render.
 - **Modern stack**: Node.js, Express 5, PostgreSQL, Prisma 8, Vue 3, Pinia,
   Tailwind CSS 4, with light/dark theme.
 
@@ -32,6 +39,7 @@ Tests, CI and deployment are next.
 | Backend  | Node.js, Express 5, Socket.IO, TypeScript, Zod, argon2, jose (JWT)                               |
 | Database | PostgreSQL 17 (Docker), Prisma 8 (release candidate)                                             |
 | Tooling  | pnpm workspaces, ESLint (flat config), Prettier, Vitest, Supertest                               |
+| Deploy   | Docker (multi-stage), GitHub Actions, Render, Neon (PostgreSQL)                                  |
 
 ## Project structure
 
@@ -42,7 +50,9 @@ flowboard/
 │   └── web/        # Vue app: views, Pinia store, API client, router
 ├── packages/
 │   └── shared/     # @app/shared: Zod schemas and types used by api and web
-├── docker-compose.yaml   # PostgreSQL
+├── .github/workflows/    # CI: format, lint, type check, tests
+├── Dockerfile            # production image: API + built web app
+├── docker-compose.yaml   # PostgreSQL for development and tests
 └── pnpm-workspace.yaml
 ```
 
@@ -51,10 +61,10 @@ The API follows a simple layering per module: **routes** (URLs and middleware)
 
 ## Authentication design
 
-| Token   | What it is                          | Lifetime | Where it lives                                                                 |
-| ------- | ----------------------------------- | -------- | ------------------------------------------------------------------------------ |
-| Access  | Signed JWT (HS256), `sub` = user id | 15 min   | JS memory only; sent as `Authorization: Bearer`                                |
-| Refresh | Random 48 bytes, base64url          | 30 days  | `httpOnly` cookie scoped to `/auth`; only its SHA-256 hash is stored in the DB |
+| Token   | What it is                          | Lifetime | Where it lives                                                                     |
+| ------- | ----------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| Access  | Signed JWT (HS256), `sub` = user id | 15 min   | JS memory only; sent as `Authorization: Bearer`                                    |
+| Refresh | Random 48 bytes, base64url          | 30 days  | `httpOnly` cookie scoped to `/api/auth`; only its SHA-256 hash is stored in the DB |
 
 ```mermaid
 sequenceDiagram
@@ -85,17 +95,21 @@ sequenceDiagram
 - **Reuse detection**: presenting an already-used refresh token is treated as
   theft, and **all** of the user's refresh tokens are deleted.
 - **No refresh token in JavaScript**: the `httpOnly` cookie cannot be read by
-  injected scripts (XSS); `sameSite=lax` and `path=/auth` limit where it is sent.
+  injected scripts (XSS); `sameSite=lax` and `path=/api/auth` limit where it is sent.
 - **Refresh tokens are hashed** in the database, so a database leak does not
   expose usable tokens.
 - **Concurrent 401s are safe**: the web client serializes refresh calls with a
   mutex, otherwise parallel requests would reuse a rotated token and trigger
   the theft protection.
-- **CORS** allows a single configured origin with `credentials: true`.
+- **One origin, no CORS**: in development Vite proxies `/api` and `/socket.io`
+  to the API; in production Express serves the web build itself.
 - **Session restore**: on page load the app calls `/auth/refresh`, so a reload
   keeps the user signed in without storing the access token anywhere.
 
 ### API
+
+All API routes are served under `/api` (for example `POST /api/auth/login`);
+the tables below omit the prefix.
 
 | Method | Path             | Auth   | Description                                |
 | ------ | ---------------- | ------ | ------------------------------------------ |
@@ -297,9 +311,44 @@ cd apps/api && pnpm test:db    # create its tables (again after every container 
 cd ../.. && pnpm test          # run API and web tests
 ```
 
+## Deployment
+
+```mermaid
+flowchart LR
+    B[Browser] -- "HTTPS + WebSocket" --> R["Render: Docker container<br/>Express: /api, /socket.io, Vue build"]
+    R -- "SQL over TLS" --> N[(Neon PostgreSQL)]
+```
+
+- **One service, one origin**: Express serves the API under `/api`, Socket.IO,
+  and the built Vue app; any other path falls back to `index.html` for Vue
+  Router, while unknown `/api` routes return a JSON `404`. Cookies and
+  WebSockets work without CORS or cross-site cookie settings.
+- **Multi-stage Dockerfile**: the build stage installs everything, builds the
+  web app and uses `pnpm deploy --prod` to cut out the API with production
+  dependencies only. The final image holds just that and the static files.
+- **Continuous deployment**: Render rebuilds the image on every push to
+  `main` and switches traffic only after `/api/health` answers.
+- **Production migrations**: reviewed migration packages are committed to
+  `apps/api/migrations` (`prisma migration plan`) and applied with
+  `prisma db migrate`, all pending migrations in one transaction.
+- **Configuration through environment variables only**: `DATABASE_URL`,
+  `JWT_ACCESS_SECRET`, `WEB_ORIGIN` (used in invitation links) and `PORT` (set
+  by the host). `NODE_ENV=production` marks the refresh cookie `Secure`.
+- **Clean shutdown**: the server handles `SIGTERM`, so a redeploy stops the old
+  container at once.
+
+Run the production image locally:
+
+```bash
+docker build -t flowboard .
+docker run --rm -p 4100:4000 \
+  -e DATABASE_URL=postgresql://app:app@host.docker.internal:5432/trello \
+  -e JWT_ACCESS_SECRET=<secret> -e WEB_ORIGIN=http://localhost:4100 flowboard
+```
+
 ## Getting started
 
-**Requirements:** Node.js 22+, pnpm, Docker.
+**Requirements:** Node.js 24+, pnpm, Docker.
 
 ```bash
 # 1. Install dependencies
@@ -333,7 +382,8 @@ pnpm prisma contract emit
 pnpm prisma db init
 cd ../..
 
-# 5. Run API (http://localhost:4000) and web (http://localhost:5173) together
+# 5. Run API and web together, then open http://localhost:5173
+#    (Vite proxies /api and /socket.io to the API on port 4000)
 pnpm dev
 ```
 
@@ -348,8 +398,9 @@ pnpm dev
 | `pnpm typecheck`    | Type-check API and web                   |
 | `pnpm format:check` | Check formatting without changing files  |
 
-After changing `apps/api/src/prisma/contract.prisma`, run
-`pnpm prisma contract emit` and then `pnpm prisma db update` from `apps/api`.
+After changing `apps/api/src/prisma/contract.prisma`, run from `apps/api`:
+`pnpm prisma contract emit`, `pnpm prisma db update` (local database), then
+`pnpm prisma migration plan --name <change>` and commit the new migration.
 
 ## Roadmap
 
@@ -360,3 +411,5 @@ After changing `apps/api/src/prisma/contract.prisma`, run
 - [x] Drag and drop
 - [x] Real-time collaboration
 - [x] Tests and CI
+- [x] Deployment (Docker, Render, Neon)
+- [ ] User profile with avatar upload
