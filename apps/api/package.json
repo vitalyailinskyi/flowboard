@@ -7,6 +7,7 @@
     "test": "vitest run",
     "test:db": "prisma db update --db postgresql://app:app@localhost:5433/trello_test --no-interactive",
     "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit",
     "contract:emit": "prisma contract emit"
   },
   "keywords": [],
