@@ -1,5 +1,4 @@
 import cookieParser from 'cookie-parser';
-import cors from 'cors';
 import 'dotenv/config';
 import express from 'express';
 import { errorHandler } from './common/errorHandler';
@@ -9,17 +8,17 @@ import { cardsRouter } from './modules/cards/cards.routes';
 import { invitationsRouter } from './modules/invitations/invitations.routes';
 import { listsRouter } from './modules/lists/lists.routes';
 
+// Every API route lives under /api, so the rest of the URL space belongs to the web app
+const api = express.Router();
+api.get('/health', (_req, res) => res.json({ ok: true }));
+api.use('/auth', authRouter);
+api.use('/boards', boardsRouter);
+api.use('/invitations', invitationsRouter);
+api.use('/lists', listsRouter);
+api.use('/cards', cardsRouter);
+
 export const app = express();
-app.use(cors({ origin: process.env['WEB_ORIGIN'], credentials: true }));
 app.use(cookieParser());
-
 app.use(express.json());
-
-app.get('/', (_req, res) => res.json({ ok: true }));
-app.use('/auth', authRouter);
-app.use('/boards', boardsRouter);
-app.use('/invitations', invitationsRouter);
-app.use('/lists', listsRouter);
-app.use('/cards', cardsRouter);
-
+app.use('/api', api);
 app.use(errorHandler);

@@ -1,6 +1,6 @@
 import { Mutex } from 'async-mutex';
 
-export const BASE = 'http://localhost:4000';
+export const BASE = '/api';
 
 let accessToken: string | null = null;
 export const setAccessToken = (token: string | null) => {

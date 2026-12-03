@@ -19,7 +19,7 @@ describe('board access', () => {
   it('hides a board from a user who is not a member', async () => {
     const stranger = await registerUser('stranger@test.com');
 
-    const res = await request(app).get(`/boards/${boardId}`).set(auth(stranger.accessToken));
+    const res = await request(app).get(`/api/boards/${boardId}`).set(auth(stranger.accessToken));
 
     // 404, not 403: a stranger must not learn that the board exists
     expect(res.status).toBe(404);
@@ -29,7 +29,7 @@ describe('board access', () => {
     const viewer = await registerUser('viewer@test.com');
     await addMember(boardId, viewer.user.id, 'VIEWER');
 
-    const res = await request(app).get(`/boards/${boardId}`).set(auth(viewer.accessToken));
+    const res = await request(app).get(`/api/boards/${boardId}`).set(auth(viewer.accessToken));
 
     expect(res.status).toBe(200);
     expect(res.body.board.role).toBe('VIEWER');
@@ -42,7 +42,7 @@ describe('POST /lists/:id/cards', () => {
     await addMember(boardId, viewer.user.id, 'VIEWER');
 
     const res = await request(app)
-      .post(`/lists/${listId}/cards`)
+      .post(`/api/lists/${listId}/cards`)
       .set(auth(viewer.accessToken))
       .send({ title: 'Nope' });
 
@@ -55,7 +55,7 @@ describe('POST /lists/:id/cards', () => {
     await createCard(listId, 'First', 'a0');
 
     const res = await request(app)
-      .post(`/lists/${listId}/cards`)
+      .post(`/api/lists/${listId}/cards`)
       .set(auth(member.accessToken))
       .send({ title: 'Second' });
 
@@ -71,7 +71,7 @@ describe('PATCH /cards/:id/move', () => {
     const target = await createList(boardId, 'Done', 'a1');
 
     const res = await request(app)
-      .patch(`/cards/${card.id}/move`)
+      .patch(`/api/cards/${card.id}/move`)
       .set(auth(owner.accessToken))
       .send({ listId: target.id, position: 'a5' });
 
@@ -86,7 +86,7 @@ describe('PATCH /cards/:id/move', () => {
     const foreignList = await createList(otherBoard.id);
 
     const res = await request(app)
-      .patch(`/cards/${card.id}/move`)
+      .patch(`/api/cards/${card.id}/move`)
       .set(auth(owner.accessToken))
       .send({ listId: foreignList.id, position: 'a5' });
 
@@ -97,7 +97,7 @@ describe('PATCH /cards/:id/move', () => {
     const card = await createCard(listId);
 
     const res = await request(app)
-      .patch(`/cards/${card.id}/move`)
+      .patch(`/api/cards/${card.id}/move`)
       .set(auth(owner.accessToken))
       .send({ listId, position: 'not-a-key' });
 
